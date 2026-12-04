@@ -8,6 +8,9 @@ import { sidebar } from "./src/sidebar.mjs";
 
 export default defineConfig({
   site: "https://ch-ui.com",
+  // Starlight 0.43 stopped forcing `where`. The component overrides and
+  // custom.css rely on the zero specificity of the scope selector.
+  scopedStyleStrategy: "where",
   integrations: [
     starlight({
       title: "CH-UI",
