@@ -15,7 +15,7 @@
         "@codemirror/view": "6.43.15",
         "@tailwindcss/vite": "4.3.5",
         "@xyflow/svelte": "1.7.1",
-        "dompurify": "3.4.18",
+        "dompurify": "3.5.0",
         "lucide-svelte": "1.0.1",
         "marked": "18.2.1",
         "svelte-sonner": "1.2.3",
@@ -37,6 +37,7 @@
       },
     },
   },
+  "trustedDependencies": [],
   "overrides": {
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
@@ -252,7 +253,7 @@
 
     "devalue": ["devalue@5.9.4", "", {}, "sha512-sPAT4pztbu6586/hrhOnMKS17IJrvg12mXiSPSS3W5qDeN2RGgvZ0diZCm31dBbnevfVmujNO3IM2wrS4Y2Rhg=="],
 
-    "dompurify": ["dompurify@3.4.18", "", { "optionalDependencies": { "@types/trusted-types": "^2.0.7" } }, "sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg=="],
+    "dompurify": ["dompurify@3.5.0", "", { "optionalDependencies": { "@types/trusted-types": "^2.0.7" } }, "sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw=="],
 
     "enhanced-resolve": ["enhanced-resolve@5.26.0", "", { "dependencies": { "graceful-fs": "^4.2.4", "tapable": "^2.3.3" } }, "sha512-9vhedylFonb2YGogzUKX6+Ja72gOJbN1QHAqdrvqLwhdl/QWbKopzoUC9EbQNVsAns/bx/4uyqalrQAoy1IByw=="],
 
