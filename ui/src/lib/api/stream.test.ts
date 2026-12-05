@@ -103,6 +103,26 @@ describe('exportFullResult', () => {
     expect(JSON.parse(String(init[1].body))).toEqual({ sql: 'SELECT 1', format: 'Parquet', params: { n: '1' } })
   })
 
+  it('hands the body to the browser blob store instead of collecting chunks in memory', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2]))
+        controller.enqueue(new Uint8Array([3]))
+        controller.close()
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 200, headers: { 'Content-Type': 'text/csv' } })))
+    const toBlob = vi.spyOn(Response.prototype, 'blob')
+    try {
+      const { blob } = await exportFullResult('SELECT 1', 'CSVWithNames', undefined, () => {})
+      expect(toBlob).toHaveBeenCalledOnce()
+      expect(blob.size).toBe(3)
+      expect(blob.type).toBe('text/csv')
+    } finally {
+      toBlob.mockRestore()
+    }
+  })
+
   it('throws the server message when the export is refused', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'update the agent' }), { status: 409 })))
     await expect(exportFullResult('SELECT 1', 'CSVWithNames', undefined, () => {})).rejects.toThrow('update the agent')

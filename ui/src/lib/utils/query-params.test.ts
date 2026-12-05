@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { detectQueryParams, isParamValueMissing, paramDefaultsToSave, parseSavedParams } from './query-params'
+import { detectQueryParams, isParamValueMissing, paramDefaultsToSave, parseSavedParams, statementParams } from './query-params'
+
+describe('statementParams', () => {
+  it('binds each statement from the values checked at launch, not the live fields', () => {
+    const live: Record<string, string> = { id: '1', day: '2026-01-01' }
+    const launched = { ...live }
+    live.id = ''
+    live.day = '2027-01-01'
+    expect(statementParams('SELECT {id:UInt64}', launched)).toEqual({ id: '1' })
+    expect(statementParams('SELECT {day:Date}, {id:UInt64}', launched)).toEqual({ day: '2026-01-01', id: '1' })
+    expect(statementParams('SELECT 1', launched)).toBeUndefined()
+  })
+})
 
 describe('detectQueryParams', () => {
   it('returns nothing for an empty or parameterless query', () => {
