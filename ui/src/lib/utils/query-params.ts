@@ -43,6 +43,21 @@ export function isParamValueMissing(param: QueryParam, value: string | undefined
   return !(value ?? '').trim()
 }
 
+/**
+ * The bind parameters one statement of a multi-statement run uses, taken from
+ * the values checked when the run started. Edits to the parameter fields while
+ * the run goes on must not reach its later statements. Undefined when the
+ * statement uses none.
+ */
+export function statementParams(
+  sql: string,
+  launched: Record<string, string> | undefined,
+): Record<string, string> | undefined {
+  const list = detectQueryParams(sql)
+  if (list.length === 0) return undefined
+  return Object.fromEntries(list.map((p) => [p.name, launched?.[p.name] ?? '']))
+}
+
 /** Parse a saved query's stored parameters (a JSON object string) into string values. */
 export function parseSavedParams(raw: string | null | undefined): Record<string, string> {
   if (!raw || !raw.trim()) return {}

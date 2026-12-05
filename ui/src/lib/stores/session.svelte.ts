@@ -196,13 +196,19 @@ export async function switchConnection(params: SwitchConnectionParams): Promise<
   window.location.assign(withBase('/'))
 }
 
-/** Log out and clear session */
+/**
+ * Log out and clear session. Only a confirmed logout clears it: if the request
+ * failed, the session cookie may still be valid, and a reload would bring the
+ * session back while this tab and the others believe it is gone.
+ */
 export async function logout(): Promise<void> {
   try {
     await apiLogout()
-  } finally {
-    session = null
-    applyScope(null)
-    announce('logout')
+  } catch (e: unknown) {
+    toast.error('Sign-out failed', { description: e instanceof Error && e.message ? e.message : 'Try again.' })
+    return
   }
+  session = null
+  applyScope(null)
+  announce('logout')
 }

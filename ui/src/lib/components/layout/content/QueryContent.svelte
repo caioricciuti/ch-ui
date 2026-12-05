@@ -38,6 +38,7 @@
   import { resultLabel, MAX_PINNED_PER_TAB } from '../../../editor/result-tabs'
   import { exportFullResult, type FullExportFormat } from '../../../api/stream'
   import { downloadBlob } from '../../../utils/export'
+  import { cancelExport, finishExport, getExportJob, setExportBytes, startExport } from '../../../editor/query-exports.svelte'
   import { formatNumber } from '../../../utils/format'
   import ResultTabs from '../../editor/ResultTabs.svelte'
   import type { ColumnFilter, ResultSort } from '../../../utils/result-filters'
@@ -52,7 +53,7 @@
   import { getMaxResultRows } from '../../../stores/query-limit.svelte'
   import { error as toastError, errorFrom as toastErrorFrom, success as toastSuccess, info as toastInfo, warning as toastWarning } from '../../../stores/toast.svelte'
   import { budgetWarningText } from '../../brain/brain-budget'
-  import { detectQueryParams, isParamValueMissing, paramDefaultsToSave } from '../../../utils/query-params'
+  import { detectQueryParams, isParamValueMissing, paramDefaultsToSave, statementParams } from '../../../utils/query-params'
   import { firstKeyword, splitStatements, statementAt } from '../../../editor/statements'
   import { parseCHError, byteToCharOffset } from '../../../utils/ch-error'
   import { errorText } from '../../../utils/errors'
@@ -499,7 +500,9 @@
     try {
       for (let i = 0; i < statements.length; i++) {
         const st = statements[i]
-        const own = paramsFor([st.text], false) ?? undefined
+        // Bound from the values checked above: an edit made while an earlier
+        // statement runs must not change (or drop) a later one's bindings.
+        const own = statementParams(st.text, params)
         const outcome = await runOne(st.text, st.from, own, statements.length > 1 ? 'append' : 'replace')
         if (outcome !== 'ok') {
           if (outcome === 'error' && statements.length > 1) toastError(`Statement ${i + 1} of ${statements.length} failed; the rest did not run`)
@@ -726,30 +729,31 @@
   }
 
   // ── Full result export (server side) ──
-  let exportJob = $state<{ format: FullExportFormat; bytes: number; controller: AbortController } | null>(null)
+  // The job lives in a per-tab store: the download outlives this component on
+  // a tab switch, and the remounted tab must still show and cancel it.
+  const exportJob = $derived(getExportJob(tab.id))
   const canExportFull = $derived(!!result && !!result.sql && !result.running && !result.error && result.meta.length > 0)
 
   async function handleExportFull(format: FullExportFormat) {
     const r = result
-    if (!r || !r.sql || exportJob) return
-    const controller = new AbortController()
-    exportJob = { format, bytes: 0, controller }
+    const tabId = tab.id
+    if (!r || !r.sql) return
+    const controller = startExport(tabId, format)
+    if (!controller) return
     try {
-      const { blob, filename } = await exportFullResult(r.sql, format, r.params, (bytes) => {
-        if (exportJob?.controller === controller) exportJob = { ...exportJob, bytes }
-      }, controller.signal)
+      const { blob, filename } = await exportFullResult(r.sql, format, r.params, (bytes) => setExportBytes(tabId, controller, bytes), controller.signal)
+      if (controller.signal.aborted) return
       downloadBlob(blob, filename)
       toastSuccess(`Exported ${filename}`)
     } catch (e) {
       if (!controller.signal.aborted) toastErrorFrom(e, 'export the result')
     } finally {
-      if (exportJob?.controller === controller) exportJob = null
+      finishExport(tabId, controller)
     }
   }
 
   function handleCancelExport() {
-    exportJob?.controller.abort()
-    exportJob = null
+    cancelExport(tab.id)
   }
 
   let formatting = false
