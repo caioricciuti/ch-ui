@@ -104,6 +104,8 @@ describe('session store', () => {
   })
 
   it('a failed sign-out keeps the session and tells no other tab', async () => {
+    // The session channel only opens in a browser, so the test needs a window.
+    vi.stubGlobal('window', { location: { pathname: '/', search: '' } })
     const store = await freshStore()
     checkSession.mockResolvedValue(session)
     await store.initSession()
