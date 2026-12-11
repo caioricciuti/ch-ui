@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.34.1] - 2026-12-11
+
+A patch release: the browser sanitizer dependency picks up a security fix, and four workspace fixes cover query bindings, sign-out and large exports.
+
+### Security
+
+- dompurify 3.5.0, which fixes a bypass of the `SAFE_FOR_TEMPLATES` option (GHSA-hrxw-jjj6-2g2j). CH-UI does not use that option, so the app was not exposed through it (#472).
+
+### Fixed
+
+- Run All checks each statement's bind parameters when the run starts. Editing a parameter while an earlier statement runs no longer changes or drops a later statement's bindings (#479).
+- Sign-out clears the session and tells other tabs only after the logout request succeeds. A failed request shows an error and keeps the session, since its cookie may still be valid (#479).
+- Full-result export streams into the browser's blob storage instead of holding every response chunk in page memory (#479).
+- Exports keep their progress and Cancel across workspace tab switches, a second export cannot start while one runs, and stopping a tab's runs cancels its exports (#479).
+
+### Changed
+
+- Dependencies: IBM/sarama 1.62.0, go-sql-driver/mysql 1.11.0, modelcontextprotocol/go-sdk 1.9.0, modernc.org/sqlite 1.63.0, svelte 5.59.1, vitest 5.1.1, marked 18.2.1, actions/setup-go 7.1.0, anchore/sbom-action 0.24.4, sigstore/cosign-installer 4.1.4 (#468, #469, #470, #475, #476, #477).
+- Site: astro 7.4.13 and @astrojs/starlight 0.43.2, with vite 8.3.8 pinned (#473).
+
 ## [2.34.0] - 2026-11-26
 
 Cluster Health now tells a ClickHouse user with limited grants exactly which system tables it cannot read, with the GRANT statements to fix it, and the WebSocket library behind the agent tunnel gets a security fix.
