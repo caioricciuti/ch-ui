@@ -146,20 +146,22 @@ export async function exportFullResult(
   const filename = filenameFromDisposition(res.headers.get('content-disposition'), 'ch-ui-export')
   if (!res.body) return { blob: new Blob([], { type }), filename }
 
-  const reader = res.body.getReader()
-  const parts: Uint8Array[] = []
+  // The bytes go to the browser's own blob storage (Response.blob), which can
+  // keep a large file on disk. Collecting the chunks in a JS array first would
+  // hold the whole export (up to the server's 1 GiB cap) in page memory.
   let bytes = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      parts.push(value)
-      bytes += value.byteLength
+  const counted = res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      bytes += chunk.byteLength
       onProgress(bytes)
-    }
+      controller.enqueue(chunk)
+    },
+  }))
+  try {
+    const blob = await new Response(counted, { headers: { 'Content-Type': type } }).blob()
+    return { blob, filename }
   } catch (e) {
     if (signal?.aborted) throw e
     throw new Error(EXPORT_CUT_OFF)
   }
-  return { blob: new Blob(parts as BlobPart[], { type }), filename }
 }

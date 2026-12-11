@@ -4,13 +4,15 @@
 // connection must still be able to stop that stream. Stopping a run aborts its
 // fetch, and the server then cancels the query on ClickHouse.
 
+import { cancelAllExports, cancelExport } from './query-exports.svelte'
 import { createRunRegistry } from './runGuard'
 
 export const queryRuns = createRunRegistry()
 
-/** Stops the run of a tab, if one is in flight. */
+/** Stops the run and the full-result export of a tab, if in flight. */
 export function stopRunsForTab(tabId: string): void {
   queryRuns.stop(tabId)
+  cancelExport(tabId)
 }
 
 /** Stops the run of a tab when it is filling the given result. */
@@ -18,7 +20,8 @@ export function stopRunForResult(tabId: string, resultId: string): void {
   queryRuns.stopOwned(tabId, resultId)
 }
 
-/** Stops every run, for a switch to another person or connection. */
+/** Stops every run and export, for a switch to another person or connection. */
 export function stopAllRuns(): void {
   queryRuns.stopAll()
+  cancelAllExports()
 }

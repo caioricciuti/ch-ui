@@ -22,13 +22,14 @@ stubGlobals()
 const checkSession = vi.fn<() => Promise<Session | null>>()
 const login = vi.fn<(p: unknown) => Promise<{ session: Session }>>()
 const switchConnection = vi.fn<(p: unknown) => Promise<unknown>>()
+const logout = vi.fn<() => Promise<void>>()
 vi.mock('../api/auth', () => ({
   checkSession: () => checkSession(),
   login: (p: unknown) => login(p),
-  logout: () => Promise.resolve(),
+  logout: () => logout(),
   switchConnection: (p: unknown) => switchConnection(p),
 }))
-vi.mock('svelte-sonner', () => ({ toast: { warning: vi.fn() } }))
+vi.mock('svelte-sonner', () => ({ toast: { warning: vi.fn(), error: vi.fn() } }))
 
 type Store = typeof import('./session.svelte')
 
@@ -48,6 +49,8 @@ describe('session store', () => {
     channels.length = 0
     checkSession.mockReset()
     login.mockReset()
+    logout.mockReset()
+    logout.mockResolvedValue()
   })
 
   it('initializing covers only the startup check', async () => {
@@ -98,6 +101,21 @@ describe('session store', () => {
     await store.login('conn-1', 'bob', 'pw')
     expect(assign).toHaveBeenCalledWith('/login?next=%2Fx')
     expect(store.isAuthenticated()).toBe(false)
+  })
+
+  it('a failed sign-out keeps the session and tells no other tab', async () => {
+    // The session channel only opens in a browser, so the test needs a window.
+    vi.stubGlobal('window', { location: { pathname: '/', search: '' } })
+    const store = await freshStore()
+    checkSession.mockResolvedValue(session)
+    await store.initSession()
+    logout.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await store.logout()
+    expect(store.isAuthenticated()).toBe(true)
+    expect(posted).not.toContainEqual({ type: 'logout' })
+    await store.logout()
+    expect(store.isAuthenticated()).toBe(false)
+    expect(posted).toContainEqual({ type: 'logout' })
   })
 
   it('the same person signing back in keeps the page', async () => {
