@@ -107,5 +107,7 @@ show **Update agent**. See
 [Repointing an agent](/docs/connections/#repointing-an-agent-v2330).
 
 Security patches update connectors too. v2.33.1 rebuilds both the server and
-the connector with Go 1.26.11 for a fix in Go's HTTP library, so a connector
-left on v2.33.0 keeps the vulnerable code even after the server is upgraded.
+the connector with Go 1.26.11 for a fix in Go's HTTP library, and v2.34.1
+rebuilds both with Go 1.26.12 for five fixes across the HTTP library, the
+multipart parser and IDNA processing, so a connector left on the older version
+keeps the vulnerable code even after the server is upgraded.
