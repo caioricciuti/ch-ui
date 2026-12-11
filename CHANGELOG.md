@@ -9,10 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.34.1] - 2026-12-11
 
-A patch release: the browser sanitizer dependency picks up a security fix, and four workspace fixes cover query bindings, sign-out and large exports.
+Security patch. CH-UI is now built with Go 1.26.12, which fixes five vulnerabilities in the HTTP library, the multipart parser and IDNA processing, and the browser sanitizer dependency picks up one more. Four workspace fixes cover query bindings, sign-out and large exports.
+
+### Upgrade notes
+
+- **Update both the server and your agents.** The fixes are compiled into each binary, so an agent keeps the old code until it is replaced.
 
 ### Security
 
+- Build with Go 1.26.12 for GO-2026-7037 (media type parsing), GO-2026-7039 (Content-Disposition headers), GO-2026-7049 (HTTP/2 proxy connections), GO-2026-7051 (IDNA processing) and GO-2026-7052 (ReverseProxy trailers), reachable from the server, the agent, OAuth, uploads and exports (#482).
+- golang.org/x/net v0.64.0 carries the fixes for GO-2026-7051 and GO-2026-7052 on the module side, and golang.org/x/crypto v0.60.0 comes with it (#482).
 - dompurify 3.5.0, which fixes a bypass of the `SAFE_FOR_TEMPLATES` option (GHSA-hrxw-jjj6-2g2j). CH-UI does not use that option, so the app was not exposed through it (#472).
 
 ### Fixed
