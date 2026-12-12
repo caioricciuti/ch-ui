@@ -292,7 +292,7 @@
       {nodeTypes}
       minZoom={CANVAS_MIN_ZOOM}
       initialViewport={viewport ?? undefined}
-      colorMode={getTheme()}
+      forceColorMode={getTheme()}
       proOptions={{ hideAttribution: true }}
       onbeforeconnect={refuseConnection}
       onconnect={onConnect}

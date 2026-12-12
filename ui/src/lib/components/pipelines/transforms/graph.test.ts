@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CANVAS_MIN_ZOOM, FIT_VIEW_OPTIONS, otelDefaultSink, storedViewport, BRANCH_GAP, NODE_GAP, NODE_HEIGHT, NODE_WIDTH, bridgeDeleted, chainFromSource, connectionProblem, insertIntoEdge, layoutBranches, makeRoom, sinksFromSource, staleRouteEdges, transformsUpTo, type ChainEdge, type ChainNode } from './graph'
+import { CANVAS_MIN_ZOOM, FIT_PADDING_PERCENT, FIT_VIEW_OPTIONS, otelDefaultSink, storedViewport, BRANCH_GAP, NODE_GAP, NODE_HEIGHT, NODE_WIDTH, bridgeDeleted, chainFromSource, connectionProblem, insertIntoEdge, layoutBranches, makeRoom, sinksFromSource, staleRouteEdges, transformsUpTo, type ChainEdge, type ChainNode } from './graph'
 
 const node = (id: string, node_type: string): ChainNode => ({ id, data: { label: id.toUpperCase(), node_type } })
 const edge = (source: string, target: string): ChainEdge => ({ id: `${source}-${target}`, source, target })
@@ -299,9 +299,11 @@ describe('fit options', () => {
   it('never zooms in past 1 and can zoom out far enough for a wide graph', () => {
     expect(FIT_VIEW_OPTIONS.maxZoom).toBe(1)
     expect(FIT_VIEW_OPTIONS.minZoom).toBe(CANVAS_MIN_ZOOM)
-    // Eight nodes in a row (about 2900 px with padding) in a 600 px canvas need a zoom of about 0.21.
-    const width = 8 * (NODE_WIDTH + NODE_GAP) * (1 + FIT_VIEW_OPTIONS.padding)
-    expect(600 / width).toBeGreaterThanOrEqual(CANVAS_MIN_ZOOM)
+    // Eight nodes in a row in a 600 px canvas, less the padding on both sides, need a zoom of about 0.21.
+    const width = 8 * (NODE_WIDTH + NODE_GAP)
+    const usable = 600 * (1 - (2 * FIT_PADDING_PERCENT) / 100)
+    expect(usable / width).toBeGreaterThanOrEqual(CANVAS_MIN_ZOOM)
+    expect(FIT_VIEW_OPTIONS.padding).toBe('8.3%')
     expect(CANVAS_MIN_ZOOM).toBeLessThan(0.5)
   })
 })

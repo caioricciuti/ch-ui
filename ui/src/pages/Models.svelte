@@ -756,7 +756,7 @@
             edges={dagEdges}
             {nodeTypes}
             fitView
-            colorMode={theme === 'dark' ? 'dark' : 'light'}
+            forceColorMode={theme === 'dark' ? 'dark' : 'light'}
             onnodeclick={({ node }) => selectModel(node.id)}
           >
             <Background />

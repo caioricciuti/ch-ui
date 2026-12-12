@@ -35,7 +35,7 @@
     "@codemirror/view": "6.44.2",
     "@lucide/svelte": "1.88.0",
     "@tailwindcss/vite": "4.3.5",
-    "@xyflow/svelte": "1.7.1",
+    "@xyflow/svelte": "2.0.3",
     "dompurify": "3.5.1",
     "marked": "18.4.0",
     "svelte-sonner": "1.2.3",

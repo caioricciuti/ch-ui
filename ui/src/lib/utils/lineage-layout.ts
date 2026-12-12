@@ -18,6 +18,11 @@ export const LAYER_GAP = 96
 export const ROW_GAP = 22
 export const DEFAULT_HOPS = 2
 export const MAX_VISIBLE_NODES = 400
+/**
+ * Space around a fitted lineage graph, per side, as a share of the canvas.
+ * xyflow 2 reads a bare number as pixels; 6.5% matches the 0.15 it replaced.
+ */
+export const FIT_PADDING = '6.5%'
 const SWEEPS = 4
 
 const GROUP_PREFIX = 'db:'
