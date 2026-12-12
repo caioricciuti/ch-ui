@@ -390,5 +390,11 @@ export function storedViewport(config: string | null | undefined): StoredViewpor
  */
 export const CANVAS_MIN_ZOOM = 0.2
 
+/**
+ * Space around a fitted graph, per side, in percent of the canvas. xyflow 2
+ * reads a bare number as pixels; 8.3% matches the 0.2 it replaced.
+ */
+export const FIT_PADDING_PERCENT = 8.3
+
 /** How the canvas fits a graph without a saved viewport: zoom out as needed, never in past 1. */
-export const FIT_VIEW_OPTIONS = { padding: 0.2, minZoom: CANVAS_MIN_ZOOM, maxZoom: 1 } as const
+export const FIT_VIEW_OPTIONS = { padding: `${FIT_PADDING_PERCENT}%`, minZoom: CANVAS_MIN_ZOOM, maxZoom: 1 } as const

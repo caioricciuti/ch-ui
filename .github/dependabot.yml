@@ -41,11 +41,6 @@ updates:
       # toolchain supports it.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # @xyflow/svelte 2 removes colorMode, changes fitView padding units and
-      # moves its styles into a CSS layer. It needs a migration PR with a
-      # visual check of the three canvases; remove this entry in that PR.
-      - dependency-name: "@xyflow/svelte"
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: bun
     directory: "/site"

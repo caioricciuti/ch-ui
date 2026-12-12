@@ -16,7 +16,7 @@
   import { openQueryTab, openTableTab } from '../../stores/tabs.svelte'
   import { goWorkspace } from '../../stores/router.svelte'
   import { formatBytes } from '../../utils/format'
-  import { KIND_LABELS, compactCount, NODE_HEIGHT, NODE_WIDTH, type LayoutEdge, type LayoutNode } from '../../utils/lineage-layout'
+  import { FIT_PADDING, KIND_LABELS, compactCount, NODE_HEIGHT, NODE_WIDTH, type LayoutEdge, type LayoutNode } from '../../utils/lineage-layout'
   import type { LineageNode } from '../../types/lineage'
   import LineageNodeCard, { type LineageCardData } from './LineageNodeCard.svelte'
   import LineageNodeSheet from './LineageNodeSheet.svelte'
@@ -197,7 +197,7 @@
     edges={flowEdges}
     {nodeTypes}
     fitView
-    fitViewOptions={{ padding: 0.15, maxZoom: 1.25 }}
+    fitViewOptions={{ padding: FIT_PADDING, maxZoom: 1.25 }}
     minZoom={0.1}
     maxZoom={2}
     nodesDraggable={false}
@@ -205,7 +205,7 @@
     elementsSelectable={false}
     zoomOnDoubleClick={false}
     onlyRenderVisibleElements
-    colorMode={getTheme() === 'dark' ? 'dark' : 'light'}
+    forceColorMode={getTheme() === 'dark' ? 'dark' : 'light'}
     proOptions={{ hideAttribution: true }}
     style={flowStyle}
     onnodeclick={({ node, event }) => handleClick(node.id, event)}

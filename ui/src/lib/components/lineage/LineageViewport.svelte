@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useSvelteFlow } from '@xyflow/svelte'
-  import { NODE_HEIGHT, NODE_WIDTH, type LayoutNode } from '../../utils/lineage-layout'
+  import { FIT_PADDING, NODE_HEIGHT, NODE_WIDTH, type LayoutNode } from '../../utils/lineage-layout'
 
   /**
    * Lives inside <SvelteFlow> to reach its viewport. A new layout fits the
@@ -22,7 +22,7 @@
       if (target) {
         void flow.setCenter(target.x + NODE_WIDTH / 2, target.y + NODE_HEIGHT / 2, { zoom: Math.max(flow.getZoom(), 1), duration: 250 })
       } else {
-        void flow.fitView({ padding: 0.15, maxZoom: 1.25, duration: 200 })
+        void flow.fitView({ padding: FIT_PADDING, maxZoom: 1.25, duration: 200 })
       }
     })
     return () => cancelAnimationFrame(raf)
