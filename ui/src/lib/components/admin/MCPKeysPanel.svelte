@@ -25,7 +25,7 @@
   import Tabs from '../common/Tabs.svelte'
   import Skeleton from '../common/Skeleton.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Plus, Copy, Trash2, RefreshCw, Search, UserRound } from 'lucide-svelte'
+  import { Plus, Copy, Trash2, RefreshCw, Search, UserRound } from '@lucide/svelte'
   import { formatDate, formatRelativeTime } from '../../utils/format'
 
   interface ConnectionRow {

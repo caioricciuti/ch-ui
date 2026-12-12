@@ -23,7 +23,7 @@
   import { getSession } from '../../stores/session.svelte'
   import { hasProReadAccess } from '../../stores/license.svelte'
   import { success, error as toastError, errorFrom as toastErrorFrom } from '../../stores/toast.svelte'
-  import { AlertTriangle, Copy } from 'lucide-svelte'
+  import { AlertTriangle, Copy } from '@lucide/svelte'
 
   interface Props {
     open: boolean

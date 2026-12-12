@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// routes.ts pulls in lucide-svelte components; stub the icons.
-vi.mock('lucide-svelte', () => {
+// routes.ts pulls in @lucide/svelte components; stub the icons.
+vi.mock('@lucide/svelte', () => {
   const names = ['Bookmark', 'Brain', 'LayoutDashboard', 'ScrollText', 'Workflow', 'Boxes', 'Clock', 'Scale', 'HeartPulse', 'Gauge', 'Coins', 'Shield', 'KeyRound', 'GitFork']
   return Object.fromEntries(names.map((n) => [n, {}]))
 })

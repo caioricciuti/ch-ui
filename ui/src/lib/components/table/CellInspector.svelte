@@ -1,7 +1,7 @@
 <script lang="ts">
   import Sheet from '../common/Sheet.svelte'
   import Button from '../common/Button.svelte'
-  import { Copy } from 'lucide-svelte'
+  import { Copy } from '@lucide/svelte'
   import { inspectCellText, cellCopyText } from '../../utils/cell-inspect'
   import { success as toastSuccess, error as toastError } from '../../stores/toast.svelte'
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { GitFork, AlertTriangle, RefreshCw } from 'lucide-svelte'
+  import { GitFork, AlertTriangle, RefreshCw } from '@lucide/svelte'
   import { fetchLineage, lineageFailure, LINEAGE_FAILURE_TITLES, type LineageFailure } from '../../api/lineage'
   import { error as toastError } from '../../stores/toast.svelte'
   import { navigate } from '../../stores/router.svelte'

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
-  import { Plus, Trash2, X } from 'lucide-svelte'
+  import { Plus, Trash2, X } from '@lucide/svelte'
   import type { RbacAssignees, RbacOp, RbacSettingsProfile } from '../../../types/rbac'
   import { WRITABILITIES } from '../../../types/rbac'
   import Sheet from '../../common/Sheet.svelte'

@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../../utils/errors'
   import { onMount } from 'svelte'
-  import { Plus, RefreshCw, Search, Send, Eye, History, Pencil, Trash2, Mail, Download, Settings } from 'lucide-svelte'
+  import { Plus, RefreshCw, Search, Send, Eye, History, Pencil, Trash2, Mail, Download, Settings } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Input from '../common/Input.svelte'
   import Badge from '../common/Badge.svelte'

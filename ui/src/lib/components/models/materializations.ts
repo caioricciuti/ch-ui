@@ -1,7 +1,7 @@
-import { Eye, Table2, ArrowDownToLine, Zap } from 'lucide-svelte'
+import { Eye, Table2, ArrowDownToLine, Zap } from '@lucide/svelte'
 import type { Materialization, TestOutcome } from '../../types/models'
 
-/** Any lucide-svelte icon; they all share this component type. */
+/** Any @lucide/svelte icon; they all share this component type. */
 export type IconComponent = typeof Eye
 
 export interface MaterializationInfo {

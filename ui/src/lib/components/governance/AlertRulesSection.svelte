@@ -23,7 +23,7 @@
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
   import Spinner from '../common/Spinner.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Pencil, Trash2, Plus } from 'lucide-svelte'
+  import { Pencil, Trash2, Plus } from '@lucide/svelte'
 
   // Alert rules route events to channels. Reading is open to everyone;
   // changing them is admin only (server enforced).

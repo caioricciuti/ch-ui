@@ -13,7 +13,7 @@
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
   import Skeleton from '../common/Skeleton.svelte'
-  import { Plus, Pencil, Trash2 } from 'lucide-svelte'
+  import { Plus, Pencil, Trash2 } from '@lucide/svelte'
 
   interface Props {
     modelId: string

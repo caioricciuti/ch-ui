@@ -58,7 +58,7 @@
   import Spinner from '../common/Spinner.svelte'
   import TrendChart from '../common/TrendChart.svelte'
   import MetricPicker from './MetricPicker.svelte'
-  import { ChevronDown, ChevronRight, Copy, Trash2, X } from 'lucide-svelte'
+  import { ChevronDown, ChevronRight, Copy, Trash2, X } from '@lucide/svelte'
   import { metricsQuery, metricsAttributes } from '../../api/telemetryPro'
   import type {
     MetricAttributeKey, MetricCatalogEntry, MetricQueryResponse,

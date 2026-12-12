@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { X } from 'lucide-svelte'
+  import { X } from '@lucide/svelte'
   import type { RbacOp, RbacSnapshot, RbacTarget, RbacGrantRow } from '../../../types/rbac'
   import { listDatabases, listTables } from '../../../api/query'
   import { describeOp, grantsOf, opsForTarget, revokeOpFor, rolesHeldBy, membersOf, splitList } from './changes'

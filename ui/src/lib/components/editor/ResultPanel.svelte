@@ -15,7 +15,7 @@
   import { computeColumnStats } from '../../utils/stats'
   import { parseCHError } from '../../utils/ch-error'
   import { formatNumber, formatDuration } from '../../utils/format'
-  import { SquareTerminal, AlertTriangle, X, Filter, Lightbulb, Crosshair, CircleCheck, Sparkles } from 'lucide-svelte'
+  import { SquareTerminal, AlertTriangle, X, Filter, Lightbulb, Crosshair, CircleCheck, Sparkles } from '@lucide/svelte'
 
   type Tab = ResultView
 

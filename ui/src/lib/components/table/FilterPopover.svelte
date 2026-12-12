@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ColumnFilter, FilterOperator } from '../../utils/result-filters'
   import { OPERATOR_LABELS, operatorsFor, isUnaryOperator, isValidFilterValue } from '../../utils/result-filters'
-  import { Filter, X } from 'lucide-svelte'
+  import { Filter, X } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
 
   interface Props {

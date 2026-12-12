@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { ChevronDown, Search } from 'lucide-svelte'
+  import { ChevronDown, Search } from '@lucide/svelte'
 
   /**
    * A toolbar button that opens a checklist. Ticks are a draft; the choice

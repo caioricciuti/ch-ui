@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ExternalLink } from 'lucide-svelte'
+  import { ExternalLink } from '@lucide/svelte'
 
   /**
    * The "Docs" pill that links a screen to its ch-ui.com page. PageHeader

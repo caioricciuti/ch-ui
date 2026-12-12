@@ -4,7 +4,7 @@
   import { shareLinkIssue } from '../../utils/drilldown'
   import Combobox from '../common/Combobox.svelte'
   import type { ComboboxOption } from '../common/Combobox.svelte'
-  import { Plus, X } from 'lucide-svelte'
+  import { Plus, X } from '@lucide/svelte'
 
   interface Props {
     links: PanelLink[]

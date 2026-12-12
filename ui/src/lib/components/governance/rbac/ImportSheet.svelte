@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
   import { errorText } from '../../../utils/errors'
-  import { Plus, Upload, X } from 'lucide-svelte'
+  import { Plus, Upload, X } from '@lucide/svelte'
   import type { RbacImportKind, RbacImportPlan, RbacNewUser, RbacOp, RbacPruneKind } from '../../../types/rbac'
   import { planRbacImport } from '../../../api/rbac'
   import { IMPORT_KINDS, buildImportRequest, fileProblem, importPlanFrom, newUserCount, summaryEntries, type RenameRow } from './importFile'

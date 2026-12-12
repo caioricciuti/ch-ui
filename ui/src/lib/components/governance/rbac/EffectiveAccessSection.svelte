@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../../../utils/errors'
   import { onMount } from 'svelte'
-  import { ShieldQuestion } from 'lucide-svelte'
+  import { ShieldQuestion } from '@lucide/svelte'
   import type { RbacEvidence, RbacExplainQuery, RbacExplanation, RbacSnapshot, RbacWhoCanResult, RbacWhoCanUser } from '../../../types/rbac'
   import { fetchEffectiveAccess, fetchRbacSnapshot, fetchWhoCan } from '../../../api/rbac'
   import { listDatabases, listTables } from '../../../api/query'

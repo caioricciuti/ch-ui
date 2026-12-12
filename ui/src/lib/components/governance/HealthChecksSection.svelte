@@ -29,7 +29,7 @@
   import Textarea from '../common/Textarea.svelte'
   import Spinner from '../common/Spinner.svelte'
   import EmptyState from '../common/EmptyState.svelte'
-  import { RefreshCw } from 'lucide-svelte'
+  import { RefreshCw } from '@lucide/svelte'
 
   // Built-in checks run on every Cluster Health poll. Everyone can read
   // them; only admins change thresholds (server enforced).

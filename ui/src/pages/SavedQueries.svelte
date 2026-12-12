@@ -33,7 +33,7 @@
   import { isProActive } from '../lib/stores/license.svelte'
   import {
     Play, Trash2, Search, MoreHorizontal, Copy, CopyPlus, FileCode2, Pencil, BadgeCheck, FolderInput, FolderPlus, History, Mail,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
 
   type Row = Record<string, unknown> & SavedQuery & { folder_path: string; owner_label: string }
 

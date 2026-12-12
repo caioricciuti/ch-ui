@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus, X } from 'lucide-svelte'
+  import { Plus, X } from '@lucide/svelte'
   import { iconButtonClass, monoInputClass, smallButtonClass } from './ui'
 
   // Rows of two text inputs (from/to, field/value), or one when `second` is unset.

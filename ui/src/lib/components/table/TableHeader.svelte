@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ColumnMeta } from '../../types/query'
   import { getDisplayType, isRightAligned } from '../../utils/ch-types'
-  import { ArrowUp, ArrowDown, Filter } from 'lucide-svelte'
+  import { ArrowUp, ArrowDown, Filter } from '@lucide/svelte'
 
   interface Props {
     columns: ColumnMeta[]

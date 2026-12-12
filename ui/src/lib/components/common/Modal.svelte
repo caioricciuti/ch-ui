@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { X } from 'lucide-svelte'
+  import { X } from '@lucide/svelte'
   import Button from './Button.svelte'
   import { trapFocus } from '../../utils/focus-trap'
   import { isEditorTarget, openLayer, primaryAction, shouldSubmitOnEnter } from '../../utils/dialog-keys'

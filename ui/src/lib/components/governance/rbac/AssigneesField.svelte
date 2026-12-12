@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
-  import { X } from 'lucide-svelte'
+  import { X } from '@lucide/svelte'
   import type { RbacAssignees } from '../../../types/rbac'
   import Select from '../../common/Select.svelte'
   import Combobox, { type ComboboxOption } from '../../common/Combobox.svelte'

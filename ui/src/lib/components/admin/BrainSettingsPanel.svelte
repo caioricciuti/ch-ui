@@ -1,7 +1,7 @@
 <script lang="ts">
   import { errorText } from '../../utils/errors'
   import { onMount } from 'svelte'
-  import { Plus, Trash2 } from 'lucide-svelte'
+  import { Plus, Trash2 } from '@lucide/svelte'
   import type { BrainModelOption, BrainModelPrice, BrainSettings } from '../../types/brain'
   import { adminGetBrainSettings, adminUpdateBrainSettings } from '../../api/brain'
   import { isPriced } from '../brain/brain-budget'

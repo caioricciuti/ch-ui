@@ -58,7 +58,7 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
           if (id.includes('@codemirror') || id.includes('@lezer')) return 'codemirror'
-          if (id.includes('lucide-svelte')) return 'icons'
+          if (id.includes('@lucide/svelte')) return 'icons'
           return undefined
         },
       },

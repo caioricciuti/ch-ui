@@ -31,7 +31,7 @@
   import {
     groupForRoute, isPageRouteType, navBlocks, PAGE_ROUTES, PAGE_SECTIONS, ADMIN_ONLY_ROUTES, type PageRoute,
   } from '../../routes'
-  import { PanelLeftClose, PanelLeftOpen, BookOpen, ExternalLink } from 'lucide-svelte'
+  import { PanelLeftClose, PanelLeftOpen, BookOpen, ExternalLink } from '@lucide/svelte'
   import { prefetchPage } from './pageLoaders'
 
   // Second column. On the workspace it is the schema explorer: resizable,

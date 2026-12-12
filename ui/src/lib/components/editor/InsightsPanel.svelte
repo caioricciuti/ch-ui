@@ -6,7 +6,7 @@
   import type { ComboboxOption } from '../common/Combobox.svelte'
   import Spinner from '../common/Spinner.svelte'
   import Skeleton from '../common/Skeleton.svelte'
-  import { Activity, Layers3, AreaChart, GitBranch, Gauge, RefreshCw, FlaskConical, Scale } from 'lucide-svelte'
+  import { Activity, Layers3, AreaChart, GitBranch, Gauge, RefreshCw, FlaskConical, Scale } from '@lucide/svelte'
 
   interface Props {
     meta: ColumnMeta[]

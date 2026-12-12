@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Plus, Play, Pencil, Trash2, RefreshCw, BellRing, Search } from 'lucide-svelte'
+  import { Plus, Play, Pencil, Trash2, RefreshCw, BellRing, Search } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Input from '../common/Input.svelte'
   import Badge from '../common/Badge.svelte'

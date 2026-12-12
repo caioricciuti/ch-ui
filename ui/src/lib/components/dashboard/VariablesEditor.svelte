@@ -13,7 +13,7 @@
   import Textarea from '../common/Textarea.svelte'
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
-  import { Plus, Pencil, Trash2, ArrowUp, ArrowDown } from 'lucide-svelte'
+  import { Plus, Pencil, Trash2, ArrowUp, ArrowDown } from '@lucide/svelte'
 
   interface Props {
     dashboardId: string

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
   import { tick } from 'svelte'
-  import { Search, ChevronDown } from 'lucide-svelte'
+  import { Search, ChevronDown } from '@lucide/svelte'
   import Badge from '../common/Badge.svelte'
   import type { MetricCatalogEntry, MetricType } from '../../types/telemetryPro'
 

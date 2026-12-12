@@ -20,7 +20,7 @@
   import EmptyState from '../common/EmptyState.svelte'
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Lock } from 'lucide-svelte'
+  import { Lock } from '@lucide/svelte'
 
   // GitHub model sync: the repository is the source of truth for SQL models.
   // The section shows the stored link as read-only facts; editing happens in

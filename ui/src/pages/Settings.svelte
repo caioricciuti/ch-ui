@@ -20,7 +20,7 @@
     requestBillingPortal,
     LicenseServerError,
   } from '../lib/license-server'
-  import { Shield, ShieldCheck, ShieldAlert, FileText, ExternalLink, KeyRound } from 'lucide-svelte'
+  import { Shield, ShieldCheck, ShieldAlert, FileText, ExternalLink, KeyRound } from '@lucide/svelte'
   import Badge from '../lib/components/common/Badge.svelte'
   import Button from '../lib/components/common/Button.svelte'
   import FormField from '../lib/components/common/FormField.svelte'

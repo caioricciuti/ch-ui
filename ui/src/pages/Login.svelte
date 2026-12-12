@@ -21,7 +21,7 @@
     BookOpen,
     ExternalLink,
     Plug,
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   import logo from "../assets/logo.png";
 
   let connections = $state<Connection[]>([]);

@@ -4,7 +4,7 @@
   import * as api from '../../api/models'
   import Button from '../common/Button.svelte'
   import EmptyState from '../common/EmptyState.svelte'
-  import { AlertCircle } from 'lucide-svelte'
+  import { AlertCircle } from '@lucide/svelte'
 
   interface Props {
     modelId: string

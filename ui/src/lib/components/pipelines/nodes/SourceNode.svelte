@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Handle, Position } from '@xyflow/svelte'
-  import { Radio, Webhook, Database, HardDrive, Inbox } from 'lucide-svelte'
+  import { Radio, Webhook, Database, HardDrive, Inbox } from '@lucide/svelte'
   import { getNodeError } from '../transforms/counters.svelte'
 
   interface Props {

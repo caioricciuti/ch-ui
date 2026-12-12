@@ -24,7 +24,7 @@
   import FormField from '../common/FormField.svelte'
   import Badge from '../common/Badge.svelte'
   import Spinner from '../common/Spinner.svelte'
-  import { Copy, Plus, Trash2, Check, X } from 'lucide-svelte'
+  import { Copy, Plus, Trash2, Check, X } from '@lucide/svelte'
 
   // Admin > Connections > SSO: how SSO people reach ClickHouse on this
   // connection. Shared mode uses one service account; per-person mode (Pro)

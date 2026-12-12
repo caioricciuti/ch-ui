@@ -25,7 +25,7 @@
   import Textarea from '../common/Textarea.svelte'
   import EmptyState from '../common/EmptyState.svelte'
   import SqlAlertEditor from './SqlAlertEditor.svelte'
-  import { Plus, RefreshCw } from 'lucide-svelte'
+  import { Plus, RefreshCw } from '@lucide/svelte'
 
   // SQL threshold alerts: saved queries run on an interval by the
   // dedicated background account. Admins and analysts write; viewers read.

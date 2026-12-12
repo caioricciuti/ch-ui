@@ -19,7 +19,7 @@
   import { getSection, setSection } from '../lib/stores/nav.svelte'
   import { hasProReadAccess } from '../lib/stores/license.svelte'
   import { PAGE_SECTIONS, docsURL } from '../lib/routes'
-  import { ServerCrash } from 'lucide-svelte'
+  import { ServerCrash } from '@lucide/svelte'
 
   const sections = PAGE_SECTIONS.telemetry ?? []
   const active = $derived.by(() => {

@@ -8,9 +8,9 @@
 import {
   Bookmark, Brain, LayoutDashboard, ScrollText, Workflow, Boxes, Clock,
   Scale, HeartPulse, Gauge, Coins, Shield, KeyRound, GitFork,
-} from 'lucide-svelte'
+} from '@lucide/svelte'
 
-/** Any lucide-svelte icon; they all share this component type. */
+/** Any @lucide/svelte icon; they all share this component type. */
 export type IconComponent = typeof Bookmark
 
 export interface PageRouteMeta {

@@ -29,7 +29,7 @@
   import Select from '../lib/components/common/Select.svelte'
   import {
     RefreshCw, AlertTriangle, Server, ExternalLink, Settings2, Download, Plus, Trash2,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
 
   type Row = Record<string, unknown>
   type SectionKey = 'overview' | 'teams' | 'users' | 'queries' | 'storage'

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ResultEntry } from '../../editor/result-tabs'
   import { formatDuration, formatNumber } from '../../utils/format'
-  import { CircleCheck, CircleX, LoaderCircle, Pin, X } from 'lucide-svelte'
+  import { CircleCheck, CircleX, LoaderCircle, Pin, X } from '@lucide/svelte'
 
   interface Props {
     results: ResultEntry[]

@@ -3,7 +3,7 @@
   import { errorText } from '../lib/utils/errors'
   import { isInModal } from '../lib/utils/shortcuts'
   import { onMount } from 'svelte'
-  import { RefreshCw, Plus, AlertTriangle } from 'lucide-svelte'
+  import { RefreshCw, Plus, AlertTriangle } from '@lucide/svelte'
   import PageHeader from '../lib/components/common/PageHeader.svelte'
   import { docsURL } from '../lib/routes'
   import Panel from '../lib/components/common/Panel.svelte'

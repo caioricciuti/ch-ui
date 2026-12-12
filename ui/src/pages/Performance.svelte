@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../lib/utils/errors'
   import { onMount, untrack } from 'svelte'
-  import { RefreshCw, Search, ArrowLeft, AlertTriangle } from 'lucide-svelte'
+  import { RefreshCw, Search, ArrowLeft, AlertTriangle } from '@lucide/svelte'
   import {
     fetchRegressions, fetchInvestigations, fetchInvestigation, createInvestigation, updateInvestigation,
     compareInvestigation, fetchPerformanceMonitor, setPerformanceMonitor,

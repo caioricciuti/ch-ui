@@ -18,7 +18,7 @@
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
   import Spinner from '../common/Spinner.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Send, Pencil, Trash2, Plus } from 'lucide-svelte'
+  import { Send, Pencil, Trash2, Plus } from '@lucide/svelte'
 
   // Alert channels hold delivery credentials. Reading is open to everyone;
   // changing them and sending a test is admin only (server enforced).

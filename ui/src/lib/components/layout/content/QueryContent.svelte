@@ -63,7 +63,7 @@
   import { createInlineProfileLoader, EMPTY_PROFILE, type InlineProfileState } from '../../../editor/inline-profile'
   import { linkedSaveBody, savedQueryConflict } from '../../../editor/saved-query-save'
   import { onMount, untrack } from 'svelte'
-  import { Lock, X } from 'lucide-svelte'
+  import { Lock, X } from '@lucide/svelte'
   import Button from '../../common/Button.svelte'
   import SqlEditor from '../../editor/SqlEditor.svelte'
   import Toolbar from '../../editor/Toolbar.svelte'

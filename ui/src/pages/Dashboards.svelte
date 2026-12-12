@@ -40,7 +40,7 @@
   import { fetchReports, type ReportChannel, type ReportInput, type ReportWorkerMode } from '../lib/api/reports'
   import { isProActive } from '../lib/stores/license.svelte'
   import { docsURL } from '../lib/routes'
-  import { Plus, RefreshCw, Share2, ChevronDown, Star, Timer, Settings, Info, X, Pencil, Mail } from 'lucide-svelte'
+  import { Plus, RefreshCw, Share2, ChevronDown, Star, Timer, Settings, Info, X, Pencil, Mail } from '@lucide/svelte'
 
   interface Props {
     dashboardId?: string

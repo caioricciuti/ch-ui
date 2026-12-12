@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../../utils/errors'
   import { onMount, untrack } from 'svelte'
-  import { RefreshCw, Plus, Gauge } from 'lucide-svelte'
+  import { RefreshCw, Plus, Gauge } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Select from '../common/Select.svelte'
   import EmptyState from '../common/EmptyState.svelte'

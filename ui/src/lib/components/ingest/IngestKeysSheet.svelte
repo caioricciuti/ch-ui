@@ -15,7 +15,7 @@
   import { getSession } from '../../stores/session.svelte'
   import { success, errorFrom as toastErrorFrom } from '../../stores/toast.svelte'
   import { formatDate, formatRelativeTime } from '../../utils/format'
-  import { Plus, Trash2, AlertTriangle } from 'lucide-svelte'
+  import { Plus, Trash2, AlertTriangle } from '@lucide/svelte'
 
   interface Props {
     open: boolean

@@ -8,7 +8,7 @@
   import Spinner from '../common/Spinner.svelte'
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
   import EmptyState from '../common/EmptyState.svelte'
-  import { Copy, Trash2, ExternalLink, Code, Link, Mail, Globe, Lock, Send, X } from 'lucide-svelte'
+  import { Copy, Trash2, ExternalLink, Code, Link, Mail, Globe, Lock, Send, X } from '@lucide/svelte'
 
   interface DashboardShare {
     id: string

@@ -10,7 +10,7 @@
   import PageHeader from '../common/PageHeader.svelte'
   import { docsURL } from '../../routes'
   import Spinner from '../common/Spinner.svelte'
-  import { Plus, Trash2, Play, Square, Workflow, Search } from 'lucide-svelte'
+  import { Plus, Trash2, Play, Square, Workflow, Search } from '@lucide/svelte'
 
   interface Props {
     pipelines: Pipeline[]

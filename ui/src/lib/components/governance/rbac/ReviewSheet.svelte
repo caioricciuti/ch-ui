@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../../../utils/errors'
   import { untrack } from 'svelte'
-  import { Copy } from 'lucide-svelte'
+  import { Copy } from '@lucide/svelte'
   import type { RbacApplyResponse, RbacOp, RbacPlan, RbacSnapshot } from '../../../types/rbac'
   import { applyRbac, fetchClusterNames, planRbac } from '../../../api/rbac'
   import { ApiError } from '../../../api/client'

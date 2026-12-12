@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Braces, Play } from 'lucide-svelte'
+  import { Braces, Play } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import type { QueryParam } from '../../utils/query-params'
 

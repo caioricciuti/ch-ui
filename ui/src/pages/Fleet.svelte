@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../lib/utils/errors'
   import { onMount } from 'svelte'
-  import { AlertTriangle, RefreshCw } from 'lucide-svelte'
+  import { AlertTriangle, RefreshCw } from '@lucide/svelte'
   import { fetchFleet, type FleetResult, type FleetConnection } from '../lib/api/fleet'
   import { getSession, login } from '../lib/stores/session.svelte'
   import { navigate } from '../lib/stores/router.svelte'

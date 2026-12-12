@@ -10,7 +10,7 @@
   import Input from '../common/Input.svelte'
   import Textarea from '../common/Textarea.svelte'
   import Select from '../common/Select.svelte'
-  import { PlugZap } from 'lucide-svelte'
+  import { PlugZap } from '@lucide/svelte'
 
   /**
    * Edit details of a saved query: name, description, folder, tags and

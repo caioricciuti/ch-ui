@@ -22,7 +22,7 @@
   import { isIngestSignal, usesOtelLayout, withOtelSinkDefaults } from '../../types/ingest'
   import Spinner from '../common/Spinner.svelte'
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
-  import { Info } from 'lucide-svelte'
+  import { Info } from '@lucide/svelte'
 
   interface Props {
     pipelineId: string

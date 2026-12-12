@@ -16,7 +16,7 @@
   import { success, error } from '../../stores/toast.svelte'
   import type { FullExportFormat } from '../../api/stream'
   import { formatBytes } from '../../utils/format'
-  import { Table2, BarChart3, Columns3, Sparkles, ChartLine, Copy, Download, ChevronUp, FileJson, FileText, Database, Hash, AlertTriangle, ListFilter, CloudCog, Server, LoaderCircle, X } from 'lucide-svelte'
+  import { Table2, BarChart3, Columns3, Sparkles, ChartLine, Copy, Download, ChevronUp, FileJson, FileText, Database, Hash, AlertTriangle, ListFilter, CloudCog, Server, LoaderCircle, X } from '@lucide/svelte'
   import { getFormatNumbers, toggleFormatNumbers } from '../../stores/number-format.svelte'
   import { getMaxResultRows, setMaxResultRows } from '../../stores/query-limit.svelte'
   import { getResultFiltersEnabled, toggleResultFiltersEnabled } from '../../stores/result-filters.svelte'

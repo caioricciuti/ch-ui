@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play, Square, AlignLeft, BookOpen, Save, Zap, Braces, History, Sparkles } from 'lucide-svelte'
+  import { Play, Square, AlignLeft, BookOpen, Save, Zap, Braces, History, Sparkles } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
 
   import type { QueryEstimateResult } from '../../types/query'

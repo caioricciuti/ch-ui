@@ -1,7 +1,7 @@
 <script lang="ts">
   import { errorText } from '../../utils/errors'
   import { onMount, tick } from 'svelte'
-  import { Check } from 'lucide-svelte'
+  import { Check } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
   import Input from '../common/Input.svelte'

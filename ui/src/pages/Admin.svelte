@@ -14,7 +14,7 @@
   import { getSession } from '../lib/stores/session.svelte'
   import EmptyState from '../lib/components/common/EmptyState.svelte'
   import { PAGE_SECTIONS, docsURL } from '../lib/routes'
-  import { Shield } from 'lucide-svelte'
+  import { Shield } from '@lucide/svelte'
 
   // Sections come from the context panel via ?section=; each section is a
   // self-contained component that loads its own data on mount.

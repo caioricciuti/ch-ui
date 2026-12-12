@@ -1,6 +1,6 @@
 <script lang="ts">
   import { shiftMonth } from '../../../utils/calendar'
-  import { ChevronLeft, ChevronRight } from 'lucide-svelte'
+  import { ChevronLeft, ChevronRight } from '@lucide/svelte'
   import CalendarMonth from './CalendarMonth.svelte'
   import Button from '../../common/Button.svelte'
 

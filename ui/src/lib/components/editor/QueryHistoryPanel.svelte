@@ -9,7 +9,7 @@
   import Input from '../common/Input.svelte'
   import EmptyState from '../common/EmptyState.svelte'
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
-  import { Search, X, ExternalLink, Replace, Copy, Trash2, History, CircleCheck, CircleX, CircleMinus } from 'lucide-svelte'
+  import { Search, X, ExternalLink, Replace, Copy, Trash2, History, CircleCheck, CircleX, CircleMinus } from '@lucide/svelte'
 
   interface Props {
     onopen: (sql: string) => void

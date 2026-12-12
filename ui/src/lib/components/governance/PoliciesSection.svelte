@@ -29,7 +29,7 @@
   import SectionHeader from '../common/SectionHeader.svelte'
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
   import Spinner from '../common/Spinner.svelte'
-  import { Plus, Pencil, Trash2, Shield, AlertTriangle, MessageSquare, Info, Lock } from 'lucide-svelte'
+  import { Plus, Pencil, Trash2, Shield, AlertTriangle, MessageSquare, Info, Lock } from '@lucide/svelte'
   import { getSession } from '../../stores/session.svelte'
 
   // Policies: who may touch which objects. The syncer records a violation

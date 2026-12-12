@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goTo } from '../../stores/router.svelte'
-  import { Lock, ExternalLink, Check } from 'lucide-svelte'
+  import { Lock, ExternalLink, Check } from '@lucide/svelte'
   import Button from './Button.svelte'
 
   interface Props {

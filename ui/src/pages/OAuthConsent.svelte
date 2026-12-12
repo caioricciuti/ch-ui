@@ -4,7 +4,7 @@
   import { getOAuthConsent, approveOAuthConsent, denyOAuthConsent, type OAuthConsentInfo } from '../lib/api/oauth'
   import Spinner from '../lib/components/common/Spinner.svelte'
   import Button from '../lib/components/common/Button.svelte'
-  import { ShieldCheck, Database, Eye, PencilLine, Play } from 'lucide-svelte'
+  import { ShieldCheck, Database, Eye, PencilLine, Play } from '@lucide/svelte'
   
   interface Props {
     requestId: string

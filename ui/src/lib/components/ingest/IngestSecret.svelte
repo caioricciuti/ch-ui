@@ -1,7 +1,7 @@
 <script lang="ts">
   import Button from '../common/Button.svelte'
   import { success, error as toastError } from '../../stores/toast.svelte'
-  import { Copy } from 'lucide-svelte'
+  import { Copy } from '@lucide/svelte'
 
   interface Props {
     name: string
