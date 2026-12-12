@@ -139,6 +139,27 @@ func IsAccessDenied(msg string) bool {
 	return strings.Contains(msg, "Code: 497.") || strings.Contains(msg, "ACCESS_DENIED") || strings.Contains(msg, "Not enough privileges")
 }
 
+// remoteGrants are the grants ClickHouse names when a user may not fan out
+// with clusterAllReplicas: READ ON REMOTE where sources are split into read
+// and write grants, REMOTE ON *.* before that. A server accepts the form it
+// names.
+var remoteGrants = []string{"READ ON REMOTE", "REMOTE ON *.*"}
+
+// RemoteGrant returns the grant a denied fan-out asks for, as ClickHouse
+// named it in msg, or "" when msg is not a missing remote grant. Only the
+// known forms are returned, so the result is safe to show as SQL.
+func RemoteGrant(msg string) string {
+	if !IsAccessDenied(msg) {
+		return ""
+	}
+	for _, g := range remoteGrants {
+		if strings.Contains(msg, "the grant "+g) {
+			return g
+		}
+	}
+	return ""
+}
+
 // DeniedTables lists, sorted, the system tables behind the metric groups in
 // errs that failed for lack of a grant.
 func DeniedTables(errs map[string]string) []string {

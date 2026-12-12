@@ -18,7 +18,7 @@ import (
 // three-node cluster, and fails the merges query.
 func fakeExec(sql string) ([]map[string]interface{}, error) {
 	switch {
-	case strings.Contains(sql, "system.one"):
+	case strings.Contains(sql, "DISTINCT hostName() AS node"):
 		return []map[string]interface{}{{"node": "ch-1"}, {"node": "ch-2"}}, nil
 	case strings.Contains(sql, "FROM system.clusters"):
 		return []map[string]interface{}{
