@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/caioricciuti/ch-ui/internal/connslots"
 	"github.com/caioricciuti/ch-ui/internal/crypto"
 	"github.com/caioricciuti/ch-ui/internal/database"
 	"github.com/caioricciuti/ch-ui/internal/testutil"
@@ -104,5 +105,68 @@ func TestSlowThreshold(t *testing.T) {
 		if got := slowThresholdMs(timeout); got != want {
 			t.Errorf("slowThresholdMs(%d) = %d, want %d", timeout, got, want)
 		}
+	}
+}
+
+// A connection with every slot taken must not hold up a due schedule of
+// another connection, even when its own schedule comes first in the tick.
+func TestBusyConnectionDoesNotBlockOthers(t *testing.T) {
+	db, conn := testutil.WorkerDB(t)
+	agent := testutil.NewAgent(t, db, "worker-token", func(tunnel.GatewayMessage) *tunnel.AgentMessage {
+		return &tunnel.AgentMessage{Type: "query_result", Data: json.RawMessage(`[{"x":1}]`)}
+	})
+	busy, err := db.CreateConnection(database.CreateConnectionParams{Name: "busy", TunnelToken: "busy-token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc, err := crypto.Encrypt("pw", "test-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetBackgroundCredential(conn, database.BackgroundCredential{Worker: "schedule", Mode: "service_account", Username: "svc", EncryptedPassword: enc}); err != nil {
+		t.Fatal(err)
+	}
+	past := time.Now().UTC().Add(-time.Minute).Format(time.RFC3339)
+	mk := func(name, connection, createdAt string) string {
+		t.Helper()
+		q, err := db.CreateSavedQuery(database.CreateSavedQueryParams{Name: name, Query: "SELECT 1", ConnectionID: connection})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := db.CreateSchedule(name, q, connection, "* * * * *", "UTC", "admin", 1000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Conn().Exec("UPDATE schedules SET next_run_at=?, created_at=? WHERE id=?", past, createdAt, id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	// The tick lists the newest schedule first: the one that cannot start.
+	free := mk("free", conn, "2026-01-01T00:00:00Z")
+	blocked := mk("blocked", busy, "2026-01-02T00:00:00Z")
+
+	r := NewRunner(db, agent.Gateway, "test-secret", func() bool { return true })
+	for i := 0; i < connslots.PerConnection; i++ {
+		if !r.slots.TryAcquire(busy) {
+			t.Fatal("could not take the busy connection's slots")
+		}
+	}
+	r.tick()
+	r.wait()
+
+	if rs, err := db.GetScheduleRuns(free, 10, 0); err != nil || len(rs) != 1 || rs[0].Status != "success" {
+		t.Fatalf("schedule on the free connection: runs %+v, err %v; want one success", rs, err)
+	}
+	if rs, _ := db.GetScheduleRuns(blocked, 10, 0); len(rs) != 0 {
+		t.Fatalf("schedule on the busy connection ran: %+v", rs)
+	}
+
+	// Once the busy connection has room again its schedule starts.
+	r.slots.Release(busy)
+	r.tick()
+	r.wait()
+	if rs, _ := db.GetScheduleRuns(blocked, 10, 0); len(rs) != 1 {
+		t.Fatalf("schedule did not start after a slot was freed: %+v", rs)
 	}
 }

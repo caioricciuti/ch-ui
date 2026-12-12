@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/caioricciuti/ch-ui/internal/alerts"
+	"github.com/caioricciuti/ch-ui/internal/connslots"
 	"github.com/caioricciuti/ch-ui/internal/crypto"
 	"github.com/caioricciuti/ch-ui/internal/dashboards"
 	"github.com/caioricciuti/ch-ui/internal/database"
@@ -40,8 +41,8 @@ const (
 	pruneInterval   = time.Hour
 )
 
-// ErrBusy means MaxConcurrent runs are already in flight, or this report is
-// already running.
+// ErrBusy means the report's connection or the whole runner has no free run
+// slot (see connslots), or this report is already running.
 var ErrBusy = errors.New("report runs are busy; try again in a minute")
 
 // Credentials are the ClickHouse account a run uses.
@@ -91,9 +92,11 @@ type Runner struct {
 	// Now is the clock; tests replace it.
 	Now func() time.Time
 
-	mu        sync.Mutex
-	running   map[string]bool
-	slots     chan struct{}
+	mu      sync.Mutex
+	running map[string]bool
+	// slots caps the runs in flight per connection and overall: scheduled,
+	// manual and previews together.
+	slots     *connslots.Limiter
 	wg        sync.WaitGroup
 	paused    bool
 	stopCh    chan struct{}
@@ -110,7 +113,7 @@ func NewRunner(db *database.DB, exec Executor, guard Guardrails, secret, appURL 
 	return &Runner{
 		db: db, exec: exec, guard: guard, secret: secret, appURL: strings.TrimRight(strings.TrimSpace(appURL), "/"), pro: pro,
 		Send: channelSender{}, Now: time.Now,
-		running: map[string]bool{}, slots: make(chan struct{}, MaxConcurrent),
+		running: map[string]bool{}, slots: connslots.New(connslots.PerConnection, connslots.Total),
 	}
 }
 
@@ -200,13 +203,13 @@ func (r *Runner) Tick() {
 			slog.Info("Skipped report slot missed while paused", "report", s.ID, "name", s.Name)
 			continue
 		}
-		if !r.acquire(s.ID) {
+		if !r.acquire(&s) {
 			continue
 		}
 		r.wg.Add(1)
 		go func() {
 			defer r.wg.Done()
-			defer r.release(s.ID)
+			defer r.release(&s)
 			defer safe.Recover("report-run")
 			ctx := context.Background()
 			if _, err := r.run(ctx, &s, "schedule"); err != nil {
@@ -217,28 +220,23 @@ func (r *Runner) Tick() {
 	r.DeliverDue(context.Background())
 }
 
-// acquire takes a run slot for id; false when the report is already running
-// or every slot is busy.
-func (r *Runner) acquire(id string) bool {
+// acquire takes a run slot for s on its connection; false when the report is
+// already running or no slot is free.
+func (r *Runner) acquire(s *database.ReportSubscription) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.running[id] {
+	if r.running[s.ID] || !r.slots.TryAcquire(s.ConnectionID) {
 		return false
 	}
-	select {
-	case r.slots <- struct{}{}:
-	default:
-		return false
-	}
-	r.running[id] = true
+	r.running[s.ID] = true
 	return true
 }
 
-func (r *Runner) release(id string) {
+func (r *Runner) release(s *database.ReportSubscription) {
 	r.mu.Lock()
-	delete(r.running, id)
+	delete(r.running, s.ID)
 	r.mu.Unlock()
-	<-r.slots
+	r.slots.Release(s.ConnectionID)
 }
 
 func (r *Runner) prune(now time.Time) {
@@ -281,10 +279,10 @@ func (r *Runner) Credentials(connectionID string) (Credentials, error) {
 
 // SendNow runs a subscription at once and sends it, whatever its schedule.
 func (r *Runner) SendNow(ctx context.Context, s *database.ReportSubscription) (*database.ReportDelivery, error) {
-	if !r.acquire(s.ID) {
+	if !r.acquire(s) {
 		return nil, ErrBusy
 	}
-	defer r.release(s.ID)
+	defer r.release(s)
 	id, err := r.run(ctx, s, "manual")
 	if id == "" {
 		return nil, err
@@ -299,10 +297,10 @@ func (r *Runner) SendNow(ctx context.Context, s *database.ReportSubscription) (*
 // Preview renders a subscription with the report account and sends
 // nothing.
 func (r *Runner) Preview(ctx context.Context, s *database.ReportSubscription) (*Snapshot, error) {
-	if !r.acquire(s.ID) {
+	if !r.acquire(s) {
 		return nil, ErrBusy
 	}
-	defer r.release(s.ID)
+	defer r.release(s)
 	creds, err := r.Credentials(s.ConnectionID)
 	if err != nil {
 		return nil, err
