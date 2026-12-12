@@ -71,7 +71,7 @@ The schedule runner wakes every **30 seconds** and checks for enabled schedules 
 
 ### Concurrency
 
-Up to **3 schedules** run at the same time (system-wide). Each tick starts due schedules in the background and returns, so a long run never holds up the others: the ticker keeps firing every 30 seconds and starts whatever else is due. A schedule never overlaps itself; while a run is in flight, that schedule is skipped until the run ends. When all 3 slots are busy, other due schedules start on a later tick.
+Up to **3 schedules per connection** run at the same time, and at most 12 across all connections (before v2.35.0: 3 for the whole server). A connection whose runs are slow therefore never delays the schedules of another. Each tick starts due schedules in the background and returns, so a long run never holds up the others: the ticker keeps firing every 30 seconds and starts whatever else is due. A schedule never overlaps itself; while a run is in flight, that schedule is skipped until the run ends. When a connection's 3 slots are busy, its other due schedules start on a later tick.
 
 ### Credential Resolution
 

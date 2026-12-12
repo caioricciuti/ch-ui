@@ -130,7 +130,16 @@ GRANT SELECT ON system.zookeeper_connection TO `your_user`;
 
 `system.zookeeper_connection` only exists where Keeper or ZooKeeper is configured. Without `system.clusters` the page cannot find the cluster and checks only the connected node; the notice says so.
 
-On a cluster, the fan-out to the other nodes needs one more privilege, which the notice does not list: the right to read from remote servers. Without it the page runs **degraded** on the connected node. ClickHouse names the missing grant in its error (on 25.8, `READ ON REMOTE`).
+On a cluster, the fan-out to the other nodes needs one more privilege: the right to read from remote servers. Without it the page runs **degraded** on the connected node. Since v2.35.0 the page says so: the overview shows a second notice with the statement to copy, and each drill-down says "Local node only" with the missing grant and a copy button. The grant is the one ClickHouse names in its own error, because it depends on the server version:
+
+```sql
+-- servers that split source grants into read and write (25.8 names this one)
+GRANT READ ON REMOTE TO `your_user`;
+-- older servers
+GRANT REMOTE ON *.* TO `your_user`;
+```
+
+Before v2.35.0 a user with the remote grant could still read Degraded, because the check for which nodes answered needed `SHOW COLUMNS ON system.one`. It now reads `system.clusters`, which is already in the list above.
 
 For load-balanced deployments where CH-UI sits behind chproxy / HAProxy / a Kubernetes Service, see [ClickHouse Clusters & Load Balancers](/docs/clusters) for the session-affinity setup that keeps `system.*` reads consistent.
 
