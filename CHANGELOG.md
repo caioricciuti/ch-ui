@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.35.0] - 2026-12-12
+
+Two fixes for installs with more than one connection or a restricted ClickHouse user: scheduled queries and reports get their run slots per connection, and Cluster Health names the grant that is missing when it can only see the connected node.
+
+### Upgrade notes
+
+- **Update the server.** Both changes run on the server. Agents are unchanged in behavior, but updating them keeps versions aligned.
+- If a restricted ClickHouse user sees the new notice on Cluster Health, run the GRANT it shows as a ClickHouse admin.
+
+### Added
+
+- Cluster Health names the missing remote grant (`READ ON REMOTE` or `REMOTE ON *.*`, as the server calls it) when a restricted ClickHouse user can only see the connected node, with the GRANT statement to copy (#495).
+
+### Changed
+
+- Scheduled queries and reports now run up to 3 at a time per connection (12 across all connections) instead of 3 for the whole server, so a slow connection no longer delays the schedules and reports of another (#496).
+- Icons come from `@lucide/svelte` 1.88.0, which replaces the deprecated `lucide-svelte` package (#493).
+- The lineage, pipeline and model graphs run on `@xyflow/svelte` 2 (#494).
+- Dependencies: ui group bump with CodeMirror, Svelte 5.60.2, dompurify 3.5.1, marked 18.4.0 and Vitest 5.1.2 (#491). Site: postcss-selector-parser 6.1.5, which drops one audit ignore (#492).
+
+### Fixed
+
+- Cluster Health stayed Degraded for a restricted user even with the remote grant, because the node presence query needed `SHOW COLUMNS ON system.one`. It now reads `system.clusters` (#495).
+
 ## [2.34.2] - 2026-12-12
 
 Security patch. The JOSE library behind SSO sign-in moves from 4.1.6 to 4.1.8 and picks up five security fixes published upstream.
