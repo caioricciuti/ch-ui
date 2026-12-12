@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Handle, Position } from '@xyflow/svelte'
-  import { Braces, ArrowLeftRight, Funnel, Percent, EyeOff } from 'lucide-svelte'
+  import { Braces, ArrowLeftRight, Funnel, Percent, EyeOff } from '@lucide/svelte'
   import { isProTransform, transformLabel, type TransformNodeType } from '../../../types/transforms'
   import { getNodeError, getTransformCounters } from '../transforms/counters.svelte'
   import { isProActive } from '../../../stores/license.svelte'

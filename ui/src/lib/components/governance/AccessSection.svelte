@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Eye, Search } from 'lucide-svelte'
+  import { Eye, Search } from '@lucide/svelte'
   import { formatDate } from '../../utils/format'
   import { errorFrom as toastErrorFrom } from '../../stores/toast.svelte'
   import {

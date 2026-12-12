@@ -24,7 +24,7 @@
   import { getSession } from '../lib/stores/session.svelte'
   import { loadConnectionNames, otherConnectionId } from '../lib/stores/connection-names'
   import { PAGE_SECTIONS, docsURL } from '../lib/routes'
-  import { Clock, Plus, Play, Trash2, FileText, ExternalLink, Pencil, History, Search } from 'lucide-svelte'
+  import { Clock, Plus, Play, Trash2, FileText, ExternalLink, Pencil, History, Search } from '@lucide/svelte'
 
   // The sidebar drives the section through ?section=: query jobs (the
   // default) or report delivery.

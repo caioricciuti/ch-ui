@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
-  import { Plus, Trash2 } from 'lucide-svelte'
+  import { Plus, Trash2 } from '@lucide/svelte'
   import type { RbacAssignees, RbacOp, RbacQuota } from '../../../types/rbac'
   import { QUOTA_KEYS, QUOTA_RESOURCES, QUOTA_UNITS } from '../../../types/rbac'
   import Sheet from '../../common/Sheet.svelte'

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Button from '../common/Button.svelte'
-  import { Send, Square } from 'lucide-svelte'
+  import { Send, Square } from '@lucide/svelte'
   import BrainMentionDropdown from './BrainMentionDropdown.svelte'
   import type { MentionRef } from '../../types/brain'
 

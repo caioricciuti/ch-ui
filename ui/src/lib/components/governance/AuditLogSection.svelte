@@ -13,7 +13,7 @@
   import Spinner from '../common/Spinner.svelte'
   import Sheet from '../common/Sheet.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { RefreshCw, Search } from 'lucide-svelte'
+  import { RefreshCw, Search } from '@lucide/svelte'
 
   // The Governance audit log: every recorded action, newest first, with
   // the table filling the section and the filters in one toolbar row.

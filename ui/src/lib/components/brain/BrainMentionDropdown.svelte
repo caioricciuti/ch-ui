@@ -8,7 +8,7 @@
   import type { Dashboard, SavedQuery } from '../../types/api'
   import type { Model } from '../../types/models'
   import type { Pipeline } from '../../types/pipelines'
-  import { Database, LayoutDashboard, GitBranch, Box, FileText, Loader2 } from 'lucide-svelte'
+  import { Database, LayoutDashboard, GitBranch, Box, FileText, Loader2 } from '@lucide/svelte'
   import Skeleton from '../common/Skeleton.svelte'
 
   interface Props {

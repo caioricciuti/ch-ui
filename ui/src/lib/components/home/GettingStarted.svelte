@@ -7,7 +7,7 @@
    * nothing once every visible step is done.
    */
   import { untrack } from 'svelte'
-  import { CircleCheck, Circle } from 'lucide-svelte'
+  import { CircleCheck, Circle } from '@lucide/svelte'
   import Panel from '../common/Panel.svelte'
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'

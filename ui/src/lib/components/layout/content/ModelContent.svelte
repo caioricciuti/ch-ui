@@ -40,7 +40,7 @@
     ArrowUpFromLine,
     ArrowDownFromLine,
     RotateCcw,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
 
   interface Props {
     tab: ModelTab

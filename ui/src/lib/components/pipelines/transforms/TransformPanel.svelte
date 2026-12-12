@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { X } from 'lucide-svelte'
+  import { X } from '@lucide/svelte'
   import { isProTransform, mapPathHint, proTransformMessage, transformLabel, transformProblems, type PreviewNode, type TransformNodeType } from '../../../types/transforms'
   import { isProActive } from '../../../stores/license.svelte'
   import { clearNodeError, getNodeError } from './counters.svelte'

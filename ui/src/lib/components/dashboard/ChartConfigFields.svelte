@@ -5,7 +5,7 @@
   import type { ComboboxOption } from '../common/Combobox.svelte'
   import ColorPicker from '../common/ColorPicker.svelte'
   import PanelLinksFields from './PanelLinksFields.svelte'
-  import { Table2, Hash, TrendingUp, BarChart3, Plus, X, FileText, Gauge, PieChart, ChartColumnBig, ChartScatter, Grid3x3 } from 'lucide-svelte'
+  import { Table2, Hash, TrendingUp, BarChart3, Plus, X, FileText, Gauge, PieChart, ChartColumnBig, ChartScatter, Grid3x3 } from '@lucide/svelte'
 
   interface Props {
     config: PanelConfig

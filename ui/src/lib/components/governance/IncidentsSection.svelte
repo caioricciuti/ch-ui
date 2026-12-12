@@ -25,7 +25,7 @@
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
   import EmptyState from '../common/EmptyState.svelte'
   import { getSession } from '../../stores/session.svelte'
-  import { Plus, Lock } from 'lucide-svelte'
+  import { Plus, Lock } from '@lucide/svelte'
 
   // Incidents: a queue of things a person has to act on. Manual ones are
   // written here; the syncer promotes violations and over-permissions.

@@ -1,11 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { Folder, FolderOpen, FolderPlus, ChevronRight, ChevronDown, MoreHorizontal } from 'lucide-svelte'
+  import { Folder, FolderOpen, FolderPlus, ChevronRight, ChevronDown, MoreHorizontal } from '@lucide/svelte'
   import type { DashboardFolder } from '../../types/api'
   import { readScoped, writeScoped, type ScopedKey } from '../../stores/workspace-scope'
   import Button from './Button.svelte'
 
-  /** Any lucide-svelte icon; they all share this component type. */
+  /** Any @lucide/svelte icon; they all share this component type. */
   type IconComponent = typeof Folder
 
   /**

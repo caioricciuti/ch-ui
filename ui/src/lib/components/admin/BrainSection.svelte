@@ -33,7 +33,7 @@
   import Select from '../common/Select.svelte'
   import Textarea from '../common/Textarea.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Brain, RefreshCw, Plus, Trash2, RefreshCcw } from 'lucide-svelte'
+  import { Brain, RefreshCw, Plus, Trash2, RefreshCcw } from '@lucide/svelte'
   import BrainSettingsPanel from './BrainSettingsPanel.svelte'
 
   // AI providers, the models they expose and the system prompt every Brain

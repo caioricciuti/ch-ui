@@ -13,7 +13,7 @@
   import Panel from '../../common/Panel.svelte'
   import Button from '../../common/Button.svelte'
   import VirtualTable from '../../table/VirtualTable.svelte'
-  import { RefreshCw } from 'lucide-svelte'
+  import { RefreshCw } from '@lucide/svelte'
 
   interface Props {
     tab: DatabaseTab

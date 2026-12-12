@@ -4,8 +4,8 @@
 import {
   Activity, Bookmark, ChartBar, Cpu, FileText, GitBranch, Info, KeyRound,
   LayoutDashboard, MessageSquare, Network, Workflow, Zap,
-} from 'lucide-svelte'
-import type { Search } from 'lucide-svelte'
+} from '@lucide/svelte'
+import type { Search } from '@lucide/svelte'
 import { goTo, pushDashboardDetail } from '../../stores/router.svelte'
 import { setSection } from '../../stores/nav.svelte'
 import { listWorkspaceDashboards, listWorkspaceSavedQueries } from '../../api/workspace'

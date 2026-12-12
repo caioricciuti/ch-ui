@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { BarChart3, RefreshCw } from 'lucide-svelte'
+  import { BarChart3, RefreshCw } from '@lucide/svelte'
   import type { BrainUsageGroupBy, BrainUsageReport, BrainUsageRow } from '../../types/brain'
   import { adminGetBrainUsage } from '../../api/brain'
   import { setSection } from '../../stores/nav.svelte'

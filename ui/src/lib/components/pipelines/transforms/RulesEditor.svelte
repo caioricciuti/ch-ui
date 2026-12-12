@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus, X } from 'lucide-svelte'
+  import { Plus, X } from '@lucide/svelte'
   import { RULE_OPS, opNeedsValue, type MatchMode, type Rule, type RuleOp } from '../../../types/transforms'
   import Tabs from '../../common/Tabs.svelte'
   import { iconButtonClass, inputClass, monoInputClass, smallButtonClass } from './ui'

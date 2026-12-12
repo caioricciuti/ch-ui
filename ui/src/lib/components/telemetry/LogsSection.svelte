@@ -2,7 +2,7 @@
   import { isInModal } from '../../utils/shortcuts'
   import { errorText } from '../../utils/errors'
   import { onMount, untrack } from 'svelte'
-  import { RefreshCw, PanelLeftClose, PanelLeftOpen, Radio, Search, Columns3, X } from 'lucide-svelte'
+  import { RefreshCw, PanelLeftClose, PanelLeftOpen, Radio, Search, Columns3, X } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Select from '../common/Select.svelte'
   import Input from '../common/Input.svelte'

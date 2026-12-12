@@ -18,7 +18,7 @@
   import EmptyState from '../common/EmptyState.svelte'
   import Button from '../common/Button.svelte'
   import AddToDashboardSheet from './AddToDashboardSheet.svelte'
-  import { ChartLine, LayoutDashboard } from 'lucide-svelte'
+  import { ChartLine, LayoutDashboard } from '@lucide/svelte'
 
   interface Props {
     meta: ColumnMeta[]

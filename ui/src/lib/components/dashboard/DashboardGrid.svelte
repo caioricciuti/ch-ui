@@ -23,7 +23,7 @@
     calcColW, gridToPixel, compact, containerHeight, stackLayout,
     type LayoutItem,
   } from '../../utils/grid-layout'
-  import { Pencil, Trash2, GripVertical, EllipsisVertical, Copy, Info, Maximize2, LayoutDashboard, PlugZap } from 'lucide-svelte'
+  import { Pencil, Trash2, GripVertical, EllipsisVertical, Copy, Info, Maximize2, LayoutDashboard, PlugZap } from '@lucide/svelte'
 
   interface Props {
     dashboardId: string

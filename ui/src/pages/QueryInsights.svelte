@@ -27,7 +27,7 @@
   import {
     RefreshCw, AlertTriangle, Server, Timer, MemoryStick, Repeat,
     Users, Table2, ExternalLink, Search, X, Funnel,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
 
   type Row = Record<string, unknown>
 

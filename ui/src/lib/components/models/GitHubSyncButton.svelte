@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { CloudDownload } from 'lucide-svelte'
+  import { CloudDownload } from '@lucide/svelte'
   import { triggerGitHubSync, getGitHubIntegration } from '../../api/github'
   import { isProActive } from '../../stores/license.svelte'
   import { getSession } from '../../stores/session.svelte'

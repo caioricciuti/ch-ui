@@ -4,7 +4,7 @@
   import {
     Search, Plus, Table2, Sparkles, Moon, Sun, Monitor, LogOut, SquareTerminal, Home,
     Hash, Boxes, Database, Keyboard, ArrowLeftRight, Send, KeyRound, UserPlus,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
   import { closeCommandPalette, isCommandPaletteOpen } from '../../stores/command-palette.svelte'
   import { openConnectionSwitcher } from '../../stores/connection-switcher.svelte'
   import { openQueryTab, openTableTab, getTabs, openHomeTab, setActiveTab, type Tab } from '../../stores/tabs.svelte'

@@ -12,7 +12,7 @@
   import Textarea from '../common/Textarea.svelte'
   import VariablesEditor from './VariablesEditor.svelte'
   import VersionHistory from './VersionHistory.svelte'
-  import { Download, Upload, Save, Copy, AlertTriangle, Trash2 } from 'lucide-svelte'
+  import { Download, Upload, Save, Copy, AlertTriangle, Trash2 } from '@lucide/svelte'
 
   interface Props {
     open: boolean

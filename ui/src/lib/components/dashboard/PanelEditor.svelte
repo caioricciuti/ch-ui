@@ -15,7 +15,7 @@
   import { toDashboardTimeRangePayload } from '../../utils/dashboard-time'
   import MarkdownPanel from './MarkdownPanel.svelte'
   import { onMount, tick, untrack } from 'svelte'
-  import { PanelsTopLeft } from 'lucide-svelte'
+  import { PanelsTopLeft } from '@lucide/svelte'
   import Combobox from '../common/Combobox.svelte'
   import { listSavedQueries } from '../../api/savedQueries'
   import type { SavedQuery } from '../../types/api'

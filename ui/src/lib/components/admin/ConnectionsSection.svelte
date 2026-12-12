@@ -16,7 +16,7 @@
   import BackgroundAccountsSheet from './BackgroundAccountsSheet.svelte'
   import SSOIdentitySheet from './SSOIdentitySheet.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Plus, RefreshCw, Copy, KeyRound, Pencil, Trash2, Search, AlertTriangle } from 'lucide-svelte'
+  import { Plus, RefreshCw, Copy, KeyRound, Pencil, Trash2, Search, AlertTriangle } from '@lucide/svelte'
 
   // Every ClickHouse this instance can reach: direct URLs the server dials,
   // and remote agents that dial in with a token. Self-contained: loads on

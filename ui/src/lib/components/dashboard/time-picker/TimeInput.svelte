@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Clock3 } from 'lucide-svelte'
+  import { Clock3 } from '@lucide/svelte'
 
   interface Props {
     label: string

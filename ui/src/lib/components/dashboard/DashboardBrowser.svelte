@@ -32,7 +32,7 @@
   import {
     LayoutDashboard, Plus, FolderPlus, Star, FolderInput,
     MoreHorizontal, Pencil, Trash2, Tag, ExternalLink, Search, Copy, LayoutTemplate,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
 
   // Grafana-style browser: folder tree on the left, dashboards of the
   // selected folder on the right, stars per user, tags for search.

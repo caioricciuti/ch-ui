@@ -54,7 +54,7 @@
     Layers,
     FileCode,
     ListChecks,
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   import ContextMenu, {
     type ContextMenuItem,
   } from "../common/ContextMenu.svelte";

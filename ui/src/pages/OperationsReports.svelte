@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { FileText, RefreshCw, Send, Download, AlertTriangle } from 'lucide-svelte'
+  import { FileText, RefreshCw, Send, Download, AlertTriangle } from '@lucide/svelte'
   import { getReports, getReportSettings, getReportChannels, saveReportSettings, generateReport, sendReport, type ReportSettings, type OperationsReport } from '../lib/api/operationsReports'
   import { success, errorFrom as toastErrorFrom } from '../lib/stores/toast.svelte'
   import { errorText } from '../lib/utils/errors'

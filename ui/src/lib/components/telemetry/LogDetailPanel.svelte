@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { X, Copy, Filter, FilterX, ExternalLink } from 'lucide-svelte'
+  import { X, Copy, Filter, FilterX, ExternalLink } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
   import Tabs from '../common/Tabs.svelte'

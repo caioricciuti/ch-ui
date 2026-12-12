@@ -7,7 +7,7 @@
   import { getIngestStats } from '../../api/ingest'
   import { formatAge, formatRate, rejectedEntries, type IngestStats } from '../../types/ingest'
   import { formatBytes, formatNumber, formatRelativeTime } from '../../utils/format'
-  import { Gauge, Archive, Ban } from 'lucide-svelte'
+  import { Gauge, Archive, Ban } from '@lucide/svelte'
 
   interface Props {
     pipelineId: string

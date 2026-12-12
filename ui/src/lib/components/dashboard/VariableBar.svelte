@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
-  import { ChevronDown, Search } from 'lucide-svelte'
+  import { ChevronDown, Search } from '@lucide/svelte'
   import type { DashboardVariable, DashboardVariableOption } from '../../types/api'
   import { VARIABLE_ALL } from '../../api/dashboards'
   import {

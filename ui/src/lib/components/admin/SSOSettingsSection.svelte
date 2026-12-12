@@ -14,7 +14,7 @@
   import Sheet from '../common/Sheet.svelte'
   import Spinner from '../common/Spinner.svelte'
   import EmptyState from '../common/EmptyState.svelte'
-  import { KeyRound, Copy, Pencil, AlertTriangle } from 'lucide-svelte'
+  import { KeyRound, Copy, Pencil, AlertTriangle } from '@lucide/svelte'
 
   // Admin > Settings > Single sign-on: wires an OIDC provider to CH-UI
   // roles. Shows the current state and edits through a Sheet.

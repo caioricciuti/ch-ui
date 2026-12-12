@@ -25,7 +25,7 @@
     Eye,
     Copy,
     Lock,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
   import {
     grantStatements,
     fetchSummary,

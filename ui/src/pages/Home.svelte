@@ -9,7 +9,7 @@
     Rocket,
     SquareTerminal,
     Table2,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
   import { getSession } from '../lib/stores/session.svelte'
   import { getTabs, openQueryTab, setActiveTab } from '../lib/stores/tabs.svelte'
   import { goTo } from '../lib/stores/router.svelte'

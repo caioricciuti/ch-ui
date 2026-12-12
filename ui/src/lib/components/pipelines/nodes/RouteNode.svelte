@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Handle, Position, useUpdateNodeInternals } from '@xyflow/svelte'
-  import { Split } from 'lucide-svelte'
+  import { Split } from '@lucide/svelte'
   import { readRoute, routeOutputs, UNMATCHED_HANDLE } from '../../../types/transforms'
   import { getNodeError, getTransformCounters } from '../transforms/counters.svelte'
   import { isProActive } from '../../../stores/license.svelte'

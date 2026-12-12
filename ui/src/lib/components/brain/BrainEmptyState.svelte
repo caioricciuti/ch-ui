@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Brain, BarChart3, Search, Wand2, Sparkles } from 'lucide-svelte'
+  import { Brain, BarChart3, Search, Wand2, Sparkles } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
 
   interface Props {

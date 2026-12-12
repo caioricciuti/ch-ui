@@ -1,7 +1,7 @@
 <script lang="ts">
   import { errorText } from '../../utils/errors'
   import { onMount } from 'svelte'
-  import { Gauge, Lock, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-svelte'
+  import { Gauge, Lock, Pencil, Plus, RefreshCw, Trash2 } from '@lucide/svelte'
   import type { BrainBudgetRuleView } from '../../types/brain'
   import { apiGet } from '../../api/client'
   import { adminCreateBrainBudget, adminDeleteBrainBudget, adminListBrainBudgets, adminUpdateBrainBudget } from '../../api/brain'

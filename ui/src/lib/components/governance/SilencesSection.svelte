@@ -22,7 +22,7 @@
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
   import Spinner from '../common/Spinner.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Pencil, Plus, RefreshCw, TimerOff } from 'lucide-svelte'
+  import { Pencil, Plus, RefreshCw, TimerOff } from '@lucide/svelte'
 
   // Silences hold alert events back for a window. Everyone reads them;
   // only admins create, edit or end one early (server enforced).

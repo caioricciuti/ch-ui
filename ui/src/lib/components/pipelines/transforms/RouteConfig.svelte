@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowDown, ArrowUp, Plus, X } from 'lucide-svelte'
+  import { ArrowDown, ArrowUp, Plus, X } from '@lucide/svelte'
   import { nextRouteId, readRoute, ROUTE_MAX, ROUTE_NAME_MAX, UNMATCHED_HANDLE, type RouteConfig, type RouteDef } from '../../../types/transforms'
   import Tabs from '../../common/Tabs.svelte'
   import ConfirmDialog from '../../common/ConfirmDialog.svelte'

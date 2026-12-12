@@ -38,7 +38,7 @@
     Workflow,
     Boxes,
     Activity,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
   import ContextMenu, { type ContextMenuItem } from '../common/ContextMenu.svelte'
   import ConfirmDialog from '../common/ConfirmDialog.svelte'
   import DocsPill from '../common/DocsPill.svelte'

@@ -4,7 +4,7 @@
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
   import Button from '../common/Button.svelte'
   import EmptyState from '../common/EmptyState.svelte'
-  import { AlertCircle } from 'lucide-svelte'
+  import { AlertCircle } from '@lucide/svelte'
 
   interface Props {
     modelId: string

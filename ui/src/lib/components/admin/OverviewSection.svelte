@@ -14,7 +14,7 @@
   import Spinner from '../common/Spinner.svelte'
   import Panel from '../common/Panel.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { RefreshCw } from 'lucide-svelte'
+  import { RefreshCw } from '@lucide/svelte'
 
   // Admin overview: instance stats, every connection with its live status,
   // and the cluster topology. Loads on mount; nothing here writes.

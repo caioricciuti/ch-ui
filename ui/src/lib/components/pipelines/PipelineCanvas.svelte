@@ -19,7 +19,7 @@
   import { MAX_SINKS, SOURCE_NODE_TYPES, SINK_NODE_TYPES, newNodeConfig, type NodeType } from '../../types/pipelines'
   import { MAX_TRANSFORMS, TRANSFORM_NODE_TYPES, isTransformType, readRoute } from '../../types/transforms'
   import { bridgeDeleted, connectionProblem, insertIntoEdge, isRouteNode, layoutBranches, makeRoom, CANVAS_MIN_ZOOM, type StoredViewport } from './transforms/graph'
-  import { Radio, Webhook, Database, HardDrive, Inbox, Braces, ArrowLeftRight, Funnel, Percent, EyeOff, Split } from 'lucide-svelte'
+  import { Radio, Webhook, Database, HardDrive, Inbox, Braces, ArrowLeftRight, Funnel, Percent, EyeOff, Split } from '@lucide/svelte'
   import { getTheme } from '../../stores/theme.svelte'
   import { isProActive } from '../../stores/license.svelte'
   import { error as toastError } from '../../stores/toast.svelte'

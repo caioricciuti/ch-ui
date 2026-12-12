@@ -13,7 +13,7 @@
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
   import Spinner from '../common/Spinner.svelte'
-  import { Eye, RotateCcw, Copy } from 'lucide-svelte'
+  import { Eye, RotateCcw, Copy } from '@lucide/svelte'
 
   interface Props {
     dashboardId: string

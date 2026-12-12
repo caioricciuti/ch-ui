@@ -8,7 +8,7 @@
   import Input from '../common/Input.svelte'
   import FormField from '../common/FormField.svelte'
   import Spinner from '../common/Spinner.svelte'
-  import { ExternalLink } from 'lucide-svelte'
+  import { ExternalLink } from '@lucide/svelte'
 
   let { connection, worker: initialWorker, onclose }: {
     connection: { id: string; name: string }

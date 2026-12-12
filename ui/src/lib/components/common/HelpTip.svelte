@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { HelpCircle } from 'lucide-svelte'
+  import { HelpCircle } from '@lucide/svelte'
   import Tooltip from './Tooltip.svelte'
 
   interface Props {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CircleHelp } from 'lucide-svelte'
+  import { CircleHelp } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
 
   let open = $state(false)

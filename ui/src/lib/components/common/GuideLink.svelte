@@ -1,6 +1,6 @@
 <script lang="ts">
   /** A small text link to one of the "how do I" guides on ch-ui.com. */
-  import { ExternalLink } from 'lucide-svelte'
+  import { ExternalLink } from '@lucide/svelte'
   import { guideURL, type Guide } from '../../routes'
 
   interface Props {

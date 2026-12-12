@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { ArrowLeft, ChevronRight } from 'lucide-svelte'
+  import { ArrowLeft, ChevronRight } from '@lucide/svelte'
   import Button from './Button.svelte'
   import DocsPill from './DocsPill.svelte'
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { RefreshCw, AlertTriangle, ClipboardPaste } from 'lucide-svelte'
+  import { RefreshCw, AlertTriangle, ClipboardPaste } from '@lucide/svelte'
   import { previewTransforms } from '../../../api/pipelines'
   import { ApiError } from '../../../api/client'
   import { PREVIEW_MAX_RECORDS, readRoute, routeOutputs, UNMATCHED_HANDLE, type PreviewNode, type PreviewResponse, type TransformNodeType } from '../../../types/transforms'

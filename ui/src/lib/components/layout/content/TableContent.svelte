@@ -19,7 +19,7 @@
   import Stat from '../../common/Stat.svelte'
   import Panel from '../../common/Panel.svelte'
   import Button from '../../common/Button.svelte'
-  import { RefreshCw, Copy, Check, ChevronDown, Braces, FileSpreadsheet, FileText, Code2 } from 'lucide-svelte'
+  import { RefreshCw, Copy, Check, ChevronDown, Braces, FileSpreadsheet, FileText, Code2 } from '@lucide/svelte'
   import ContextMenu from '../../common/ContextMenu.svelte'
   import type { ContextMenuItem } from '../../common/ContextMenu.svelte'
   import { EditorView } from '@codemirror/view'

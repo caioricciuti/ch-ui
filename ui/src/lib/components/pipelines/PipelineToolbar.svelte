@@ -3,7 +3,7 @@
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
   import PageHeader from '../common/PageHeader.svelte'
-  import { Save, Play, Square, History, FlaskConical } from 'lucide-svelte'
+  import { Save, Play, Square, History, FlaskConical } from '@lucide/svelte'
 
   interface Props {
     pipelineName: string

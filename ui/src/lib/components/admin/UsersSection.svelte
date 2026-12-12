@@ -23,7 +23,7 @@
   import Input from '../common/Input.svelte'
   import Select from '../common/Select.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { RefreshCw, UserPlus, KeyRound, Trash2, Search, Copy } from 'lucide-svelte'
+  import { RefreshCw, UserPlus, KeyRound, Trash2, Search, Copy } from '@lucide/svelte'
   import { generatePassword, randomSalt, saltedSha256 } from '../../utils/password-hash'
 
   // Admin > Users. Two lists: CH-UI application users (with the role

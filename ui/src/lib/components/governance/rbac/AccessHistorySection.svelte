@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../../../utils/errors'
   import { onMount } from 'svelte'
-  import { History, RefreshCw } from 'lucide-svelte'
+  import { History, RefreshCw } from '@lucide/svelte'
   import type { RbacHistoryRow } from '../../../types/rbac'
   import { fetchRbacHistory, takeRbacSnapshot } from '../../../api/rbac'
   import { isProActive } from '../../../stores/license.svelte'

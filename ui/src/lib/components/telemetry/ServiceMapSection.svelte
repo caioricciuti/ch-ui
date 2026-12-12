@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../../utils/errors'
   import { onMount } from 'svelte'
-  import { RefreshCw, PanelRightClose, PanelRightOpen, Waypoints } from 'lucide-svelte'
+  import { RefreshCw, PanelRightClose, PanelRightOpen, Waypoints } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Select from '../common/Select.svelte'
   import Tabs from '../common/Tabs.svelte'

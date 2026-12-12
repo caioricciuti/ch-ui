@@ -2,7 +2,7 @@
 <script lang="ts">
   import { isInModal } from '../../utils/shortcuts'
   import { errorText } from '../../utils/errors'
-  import { ArrowLeft, Copy, AlertTriangle } from 'lucide-svelte'
+  import { ArrowLeft, Copy, AlertTriangle } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
   import Spinner from '../common/Spinner.svelte'

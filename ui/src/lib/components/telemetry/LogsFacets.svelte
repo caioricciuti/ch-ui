@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronRight, ChevronDown, AlertTriangle } from 'lucide-svelte'
+  import { ChevronRight, ChevronDown, AlertTriangle } from '@lucide/svelte'
   import Badge from '../common/Badge.svelte'
   import Spinner from '../common/Spinner.svelte'
   import Skeleton from '../common/Skeleton.svelte'

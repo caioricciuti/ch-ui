@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import { CONNECTOR_FIELDS, SECRET_MASK, generateToken, schemaColumnsOf, sinkFieldHidden, sinkPresetOf, type NodeType, type ConnectorFieldDef, type InferredSchema, type SchemaColumn } from '../../types/pipelines'
-  import { X, HelpCircle, Copy, Check, Shield, RefreshCw } from 'lucide-svelte'
+  import { X, HelpCircle, Copy, Check, Shield, RefreshCw } from '@lucide/svelte'
   import SinkSchemaEditor from './SinkSchemaEditor.svelte'
   import SinkTableLayout from './SinkTableLayout.svelte'
   import Switch from '../common/Switch.svelte'

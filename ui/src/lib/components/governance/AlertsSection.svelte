@@ -19,7 +19,7 @@
   import Spinner from '../common/Spinner.svelte'
   import Textarea from '../common/Textarea.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { RefreshCw } from 'lucide-svelte'
+  import { RefreshCw } from '@lucide/svelte'
 
   // Alerts: the events CH-UI fired, newest first. Rules and channels have
   // their own sections (alert-rules, alert-channels). Open pipeline

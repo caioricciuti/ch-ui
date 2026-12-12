@@ -4,7 +4,7 @@
   import { getRouteType, getCurrentDashboardId, goTo } from '../../stores/router.svelte'
   import { loadLicense, hasProReadAccess, isLicenseInGrace, isLicenseLoaded, getLicense } from '../../stores/license.svelte'
   import { formatDate } from '../../utils/format'
-  import { AlertTriangle } from 'lucide-svelte'
+  import { AlertTriangle } from '@lucide/svelte'
   import { PAGE_ROUTES, isPageRouteType } from '../../routes'
   import ProRequired from '../common/ProRequired.svelte'
   import Button from '../common/Button.svelte'

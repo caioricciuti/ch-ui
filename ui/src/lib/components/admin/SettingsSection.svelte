@@ -13,7 +13,7 @@
   import Sheet from '../common/Sheet.svelte'
   import Spinner from '../common/Spinner.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { Pencil, RotateCcw } from 'lucide-svelte'
+  import { Pencil, RotateCcw } from '@lucide/svelte'
   import SSOSettingsSection from './SSOSettingsSection.svelte'
 
   // Admin > Settings: instance-wide knobs. Retention prunes the SQLite

@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../../../utils/errors'
   import { onMount } from 'svelte'
-  import { Download, Plus, RefreshCw, Search, Upload } from 'lucide-svelte'
+  import { Download, Plus, RefreshCw, Search, Upload } from '@lucide/svelte'
   import type { RbacApplyResponse, RbacExportFormat, RbacOp, RbacRowPolicy, RbacQuota, RbacSettingsProfile, RbacSnapshot, RbacTarget } from '../../../types/rbac'
   import { exportRbac, fetchRbacHistory, fetchRbacSnapshot } from '../../../api/rbac'
   import { hasProReadAccess } from '../../../stores/license.svelte'

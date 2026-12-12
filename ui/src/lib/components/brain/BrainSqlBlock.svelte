@@ -4,7 +4,7 @@
   import { success as toastSuccess } from '../../stores/toast.svelte'
   import { highlightSQL } from './brain-markdown'
   import BrainArtifactCard from './BrainArtifactCard.svelte'
-  import { Copy, ExternalLink, Play } from 'lucide-svelte'
+  import { Copy, ExternalLink, Play } from '@lucide/svelte'
   import Spinner from '../common/Spinner.svelte'
   import Badge from '../common/Badge.svelte'
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Handle, Position } from '@xyflow/svelte'
-  import { Database } from 'lucide-svelte'
+  import { Database } from '@lucide/svelte'
   import { getNodeError, getSinkCounters } from '../transforms/counters.svelte'
   import { formatCompactNumber, formatRelativeTime } from '../../../utils/format'
 

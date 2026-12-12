@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, X, Ban, HelpCircle } from 'lucide-svelte'
+  import { Check, X, Ban, HelpCircle } from '@lucide/svelte'
   import type { ToolCall } from '../../types/brain'
   import BrainApprovalActions from './BrainApprovalActions.svelte'
   import Spinner from '../common/Spinner.svelte'
@@ -190,7 +190,7 @@
     effectiveStatus !== 'running'
   )
 
-  /** Any lucide-svelte icon; they all share this component type. */
+  /** Any @lucide/svelte icon; they all share this component type. */
   type IconComponent = typeof Check
   function statusIcon(s?: string): IconComponent {
     switch (s) {

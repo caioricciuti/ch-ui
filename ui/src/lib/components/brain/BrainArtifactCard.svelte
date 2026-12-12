@@ -5,7 +5,7 @@
   import { isDateType, isNumericType } from '../../utils/chart-transform'
   import ChartPanel from '../dashboard/ChartPanel.svelte'
   import Badge from '../common/Badge.svelte'
-  import { ChevronRight, BarChart3, Table } from 'lucide-svelte'
+  import { ChevronRight, BarChart3, Table } from '@lucide/svelte'
 
   interface Props {
     artifact: BrainArtifact

@@ -17,7 +17,7 @@
   import {
     Compass, LayoutDashboard, Hammer, Activity, Settings, SquareTerminal,
     Sun, Moon, Monitor, LogOut, Search, ArrowUpCircle, CircleCheck, Info,
-  } from 'lucide-svelte'
+  } from '@lucide/svelte'
 
   const session = $derived(getSession())
   const stale = $derived(getStaleSession())

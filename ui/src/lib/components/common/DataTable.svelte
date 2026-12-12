@@ -51,7 +51,7 @@
 </script>
 
 <script lang="ts" generics="Row extends Record<string, unknown>">
-  import { ChevronUp, ChevronDown } from 'lucide-svelte'
+  import { ChevronUp, ChevronDown } from '@lucide/svelte'
   import EmptyState from './EmptyState.svelte'
 
   let {

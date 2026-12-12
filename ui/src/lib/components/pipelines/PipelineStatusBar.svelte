@@ -7,7 +7,7 @@
   import { goWorkspace } from '../../stores/router.svelte'
   import { quoteIdent } from '../../types/pipelines'
   import IngestStats from '../ingest/IngestStats.svelte'
-  import { Activity, Rows3, HardDrive, AlertTriangle, Timer, Clock, Inbox } from 'lucide-svelte'
+  import { Activity, Rows3, HardDrive, AlertTriangle, Timer, Clock, Inbox } from '@lucide/svelte'
 
   interface Props {
     pipelineId: string

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: BUSL-1.1 -->
 <script lang="ts">
-  import { X, Sparkles } from 'lucide-svelte'
+  import { X, Sparkles } from '@lucide/svelte'
   import { onDestroy } from 'svelte'
   import { generateSQLStream } from '../../api/brainPro'
   import { error as toastError, errorFrom as toastErrorFrom, success as toastSuccess, warning as toastWarning } from '../../stores/toast.svelte'

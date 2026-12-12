@@ -10,7 +10,7 @@
 		Info,
 		X,
 		Lock
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import Spinner from '../lib/components/common/Spinner.svelte';
 	import Combobox from '../lib/components/common/Combobox.svelte';
 	import type { ComboboxOption } from '../lib/components/common/Combobox.svelte';

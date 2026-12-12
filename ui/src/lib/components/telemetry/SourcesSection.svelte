@@ -1,6 +1,6 @@
 <script lang="ts">
   import { errorText } from '../../utils/errors'
-  import { Plus, ScanSearch, Activity, Pencil, Trash2 } from 'lucide-svelte'
+  import { Plus, ScanSearch, Activity, Pencil, Trash2 } from '@lucide/svelte'
   import PageBody from '../common/PageBody.svelte'
   import SectionHeader from '../common/SectionHeader.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'

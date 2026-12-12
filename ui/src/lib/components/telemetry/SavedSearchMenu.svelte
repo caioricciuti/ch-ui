@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Bookmark, MoreHorizontal, Plus } from 'lucide-svelte'
+  import { Bookmark, MoreHorizontal, Plus } from '@lucide/svelte'
   import Button from '../common/Button.svelte'
   import Badge from '../common/Badge.svelte'
   import InputDialog from '../common/InputDialog.svelte'

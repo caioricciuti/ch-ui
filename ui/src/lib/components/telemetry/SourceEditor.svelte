@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, X } from 'lucide-svelte'
+  import { Check, X } from '@lucide/svelte'
   import Sheet from '../common/Sheet.svelte'
   import Button from '../common/Button.svelte'
   import Tabs from '../common/Tabs.svelte'

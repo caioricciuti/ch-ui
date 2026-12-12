@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { Info } from 'lucide-svelte'
+  import { Info } from '@lucide/svelte'
   import Button from './Button.svelte'
 
-  /** Any lucide-svelte icon; they all share this component type. */
+  /** Any @lucide/svelte icon; they all share this component type. */
   type IconComponent = typeof Info
 
   interface Action {

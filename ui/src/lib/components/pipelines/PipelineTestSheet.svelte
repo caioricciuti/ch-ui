@@ -6,7 +6,7 @@
   import Spinner from '../common/Spinner.svelte'
   import EmptyState from '../common/EmptyState.svelte'
   import DataTable, { type DataColumn } from '../common/DataTable.svelte'
-  import { AlertTriangle, FlaskConical, RefreshCw } from 'lucide-svelte'
+  import { AlertTriangle, FlaskConical, RefreshCw } from '@lucide/svelte'
 
   interface Props {
     open: boolean

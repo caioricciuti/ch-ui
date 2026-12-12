@@ -4,7 +4,7 @@
   import Button from '../common/Button.svelte'
   import Input from '../common/Input.svelte'
   import Spinner from '../common/Spinner.svelte'
-  import { Plus, Edit3, Trash2 } from 'lucide-svelte'
+  import { Plus, Edit3, Trash2 } from '@lucide/svelte'
 
   interface Props {
     chats: BrainChat[]

@@ -6,7 +6,7 @@
     formatDashboardTimeRangeLabel,
     resolveNamedPreset,
   } from '../../utils/dashboard-time'
-  import { Clock3, ChevronDown } from 'lucide-svelte'
+  import { Clock3, ChevronDown } from '@lucide/svelte'
   import DualCalendar from './time-picker/DualCalendar.svelte'
   import TimeInput from './time-picker/TimeInput.svelte'
   import TimezoneSelect from './time-picker/TimezoneSelect.svelte'

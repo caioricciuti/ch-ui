@@ -8,7 +8,7 @@
   import CellInspector from './CellInspector.svelte'
   import { cellCopyText } from '../../utils/cell-inspect'
   import { success as toastSuccess, error as toastError } from '../../stores/toast.svelte'
-  import { SearchX } from 'lucide-svelte'
+  import { SearchX } from '@lucide/svelte'
   import { getFormatNumbers } from '../../stores/number-format.svelte'
 
   const ROW_HEIGHT = 34

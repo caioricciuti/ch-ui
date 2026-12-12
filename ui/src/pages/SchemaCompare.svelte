@@ -2,7 +2,7 @@
 <script lang="ts">
   import { errorText } from '../lib/utils/errors'
   import { onMount } from 'svelte'
-  import { ArrowRight, Download, GitCompare, AlertTriangle } from 'lucide-svelte'
+  import { ArrowRight, Download, GitCompare, AlertTriangle } from '@lucide/svelte'
   import { compareSchemas, fetchSchemaConnections, type SchemaComparison, type SchemaConnection, type SchemaDifference, type SchemaEndpoint } from '../lib/api/schemaCompare'
   import { getSession } from '../lib/stores/session.svelte'
   import { success as toastSuccess, errorFrom as toastErrorFrom } from '../lib/stores/toast.svelte'

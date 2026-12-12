@@ -30,7 +30,7 @@
   import { linkLabel, resolveLink, type ClickContext, type PanelClick } from '../lib/utils/drilldown'
   import ContextMenu, { type ContextMenuItem } from '../lib/components/common/ContextMenu.svelte'
   import { error as toastError, errorFrom as toastErrorFrom } from '../lib/stores/toast.svelte'
-  import { LayoutDashboard, RefreshCw, Lock, Timer } from 'lucide-svelte'
+  import { LayoutDashboard, RefreshCw, Lock, Timer } from '@lucide/svelte'
   import logo from '../assets/logo.png'
 
   interface Props {

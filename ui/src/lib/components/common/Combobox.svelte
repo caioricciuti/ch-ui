@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { Search, ChevronDown, Check } from 'lucide-svelte'
+  import { Search, ChevronDown, Check } from '@lucide/svelte'
   import { openLayer } from '../../utils/dialog-keys'
 
   export interface ComboboxOption {

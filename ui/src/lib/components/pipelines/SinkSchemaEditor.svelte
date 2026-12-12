@@ -2,7 +2,7 @@
   import type { InferredSchema, SchemaColumn } from '../../types/pipelines'
   import { createTableDDL } from '../../types/pipelines'
   import Button from '../common/Button.svelte'
-  import { Sparkles, X } from 'lucide-svelte'
+  import { Sparkles, X } from '@lucide/svelte'
 
   interface Props {
     columns: SchemaColumn[]

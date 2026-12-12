@@ -12,7 +12,7 @@
   import IngestStats from '../ingest/IngestStats.svelte'
   import { success as toastSuccess, errorFrom as toastErrorFrom } from '../../stores/toast.svelte'
   import type { PipelineCheckpoint } from '../../types/pipelines'
-  import { ArrowLeft, RefreshCw, AlertTriangle, RotateCcw } from 'lucide-svelte'
+  import { ArrowLeft, RefreshCw, AlertTriangle, RotateCcw } from '@lucide/svelte'
 
   interface Props {
     open: boolean
