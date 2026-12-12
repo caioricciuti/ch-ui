@@ -111,3 +111,7 @@ the connector with Go 1.26.11 for a fix in Go's HTTP library, and v2.34.1
 rebuilds both with Go 1.26.12 for five fixes across the HTTP library, the
 multipart parser and IDNA processing, so a connector left on the older version
 keeps the vulnerable code even after the server is upgraded.
+
+Not every patch touches the connector. v2.34.2 updates the library behind SSO
+sign-in, which only runs on the server, so a connector on v2.34.1 carries the
+same code paths as one on v2.34.2. Updating it anyway does no harm.
