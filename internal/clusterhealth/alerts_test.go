@@ -32,7 +32,7 @@ func sickCluster(healthy *atomic.Bool) func(tunnel.GatewayMessage) *tunnel.Agent
 			data = `[{"cluster":"prod","nodes":3}]`
 		case strings.Contains(q, "WHERE cluster = 'prod'"):
 			data = `[{"host_name":"ch-1","is_local":1,"self":"ch-1"},{"host_name":"ch-2","is_local":0,"self":"ch-1"},{"host_name":"ch-3","is_local":0,"self":"ch-1"}]`
-		case strings.Contains(q, "system.one"):
+		case strings.Contains(q, "DISTINCT hostName() AS node"):
 			data = `[{"node":"ch-1"},{"node":"ch-2"}]`
 			if ok {
 				data = `[{"node":"ch-1"},{"node":"ch-2"},{"node":"ch-3"}]`

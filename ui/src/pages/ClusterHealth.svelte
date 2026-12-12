@@ -28,6 +28,7 @@
   } from '@lucide/svelte'
   import {
     grantStatements,
+    remoteGrantStatement,
     fetchSummary,
     fetchLive,
     fetchHistory,
@@ -346,9 +347,9 @@
   const summaryErrors = $derived(Object.entries(summary?.errors ?? {}))
   const deniedTables = $derived(summary?.access_denied ?? [])
 
-  async function copyGrants(tables: string[], user: string) {
+  async function copyGrants(statements: string) {
     try {
-      await navigator.clipboard.writeText(grantStatements(tables, user))
+      await navigator.clipboard.writeText(statements)
       toastSuccess('GRANT statements copied')
     } catch (e: unknown) {
       toastErrorFrom(e, 'copy')
@@ -673,7 +674,7 @@
         </Button>
       {/if}
       {#if summary?.degraded}
-        <Badge tone="warning" title="Some nodes could not be reached; showing local node only">
+        <Badge tone="warning" title={summary.remote_grant ? `${summary.ch_user || 'This user'} lacks the grant ${summary.remote_grant}; showing local node only` : 'Some nodes could not be reached; showing local node only'}>
           Degraded
         </Badge>
       {/if}
@@ -718,7 +719,10 @@
           {/if}
 
           {#if deniedTables.length > 0}
-            {@render grantNotice(deniedTables, summary.ch_user ?? '', `What they feed reads Unknown, not healthy, until a ClickHouse admin grants read access.${deniedTables.includes('system.clusters') ? ' Without system.clusters only the connected node is checked.' : ''}`)}
+            {@render grantNotice(summary.ch_user ?? '', deniedTables.length === 1 ? 'read' : `read ${deniedTables.length} system tables`, deniedTables.length === 1 ? deniedTables[0] : '', `What they feed reads Unknown, not healthy, until a ClickHouse admin grants read access.${deniedTables.includes('system.clusters') ? ' Without system.clusters only the connected node is checked.' : ''}`, grantStatements(deniedTables, summary.ch_user || '<user>'))}
+          {/if}
+          {#if summary.remote_grant}
+            {@render grantNotice(summary.ch_user ?? '', 'query the other nodes of cluster', summary.cluster, 'Only the connected node is checked and the others read Unknown until a ClickHouse admin grants remote access.', remoteGrantStatement(summary.remote_grant, summary.ch_user || '<user>'))}
           {/if}
 
           <!-- Headline tiles -->
@@ -836,7 +840,15 @@
             </Badge>
           {/if}
           <div class="flex-1"></div>
-          {#if sectionResult?.degraded}
+          {#if sectionResult?.degraded && sectionResult.remote_grant}
+            {@const statement = remoteGrantStatement(sectionResult.remote_grant, sectionResult.ch_user || '<user>')}
+            <span class="inline-flex items-center gap-1 text-[11px] text-warning" title={statement}>
+              <Lock size={12} /> Local node only, <span class="font-mono">{sectionResult.ch_user || 'this user'}</span> lacks <span class="font-mono">{sectionResult.remote_grant}</span>
+              <Button icon variant="ghost" size="xs" aria-label="Copy GRANT statement" title="Copy GRANT statement" onclick={() => copyGrants(statement)}>
+                <Copy size={12} />
+              </Button>
+            </span>
+          {:else if sectionResult?.degraded}
             <span class="inline-flex items-center gap-1 text-[11px] text-warning">
               <AlertTriangle size={12} /> Local node only, remote nodes unreachable
             </span>
@@ -855,7 +867,7 @@
             <EmptyState icon={AlertTriangle} title={`Couldn't load ${activeSpec.label}`} description={sectionError} primary={{ label: 'Retry', onclick: () => loadSection(activeSpec.key) }} />
           {:else if sectionResult?.access_denied}
             <div class="mx-auto max-w-2xl pt-8">
-              {@render grantNotice([sectionResult.access_denied], sectionResult.ch_user ?? '', `${activeSpec.label} reads this table, so it stays empty until a ClickHouse admin grants read access.`)}
+              {@render grantNotice(sectionResult.ch_user ?? '', 'read', sectionResult.access_denied, `${activeSpec.label} reads this table, so it stays empty until a ClickHouse admin grants read access.`, grantStatements([sectionResult.access_denied], sectionResult.ch_user || '<user>'))}
             </div>
           {:else if sectionResult && !sectionResult.supported}
             <EmptyState icon={AlertTriangle} title={`${activeSpec.label} is not available on this ClickHouse deployment`} />
@@ -904,19 +916,18 @@
   {/snippet}
 </Sheet>
 
-{#snippet grantNotice(tables: string[], user: string, consequence: string)}
+{#snippet grantNotice(user: string, cant: string, target: string, consequence: string, statements: string)}
   <div class="space-y-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2.5 text-xs text-fg" role="status">
     <div class="flex items-start gap-2">
       <Lock size={13} class="mt-0.5 shrink-0 text-warning" />
       <p>
-        <span class="font-mono">{user || 'This user'}</span> can't read
-        {#if tables.length === 1}<span class="font-mono">{tables[0]}</span>{:else}{tables.length} system tables{/if}.
+        <span class="font-mono">{user || 'This user'}</span> can't {cant}{#if target}{' '}<span class="font-mono">{target}</span>{/if}.
         {consequence}
       </p>
     </div>
     <div class="relative">
-      <pre class="overflow-x-auto rounded bg-surface-2 p-2.5 pr-10 font-mono text-[11px] leading-relaxed text-fg-2">{grantStatements(tables, user || '<user>')}</pre>
-      <Button icon variant="ghost" size="xs" class="absolute right-1.5 top-1.5" aria-label="Copy GRANT statements" title="Copy" onclick={() => copyGrants(tables, user || '<user>')}>
+      <pre class="overflow-x-auto rounded bg-surface-2 p-2.5 pr-10 font-mono text-[11px] leading-relaxed text-fg-2">{statements}</pre>
+      <Button icon variant="ghost" size="xs" class="absolute right-1.5 top-1.5" aria-label="Copy GRANT statements" title="Copy" onclick={() => copyGrants(statements)}>
         <Copy size={13} />
       </Button>
     </div>

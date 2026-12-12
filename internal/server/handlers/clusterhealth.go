@@ -142,14 +142,37 @@ func (h *ClusterHealthHandler) resolveClusterErr(r *http.Request, cs chSession) 
 // execFanOut runs build(cluster) and, when a fan-out fails, the same query on
 // the local node alone (degraded). The error left standing is the local one:
 // a fan-out can fail for reasons the local table does not share (a remote node
-// down, no REMOTE grant), and the access notice names the table.
-func (h *ClusterHealthHandler) execFanOut(cs chSession, cluster string, build func(cluster string) string) (rows []map[string]interface{}, degraded bool, err error) {
+// down, no REMOTE grant), and the access notice names the table. remoteGrant
+// is the grant the user lacks when that is why the fan-out failed.
+func (h *ClusterHealthHandler) execFanOut(cs chSession, cluster string, build func(cluster string) string) (rows []map[string]interface{}, degraded bool, remoteGrant string, err error) {
 	rows, err = h.exec(cs, build(cluster))
 	if err != nil && cluster != "" {
+		fanOutErr := err
 		rows, err = h.exec(cs, build(""))
 		degraded = err == nil
+		if degraded {
+			remoteGrant = clusterhealth.RemoteGrant(fanOutErr.Error())
+		}
 	}
-	return rows, degraded, err
+	return rows, degraded, remoteGrant, err
+}
+
+// liveResponse is the body of a drill-down that answered. remote_grant and
+// ch_user are set when the rows are the local node's only because the user
+// may not fan out, so the page can show the grant.
+func liveResponse(cs chSession, cluster string, degraded bool, remoteGrant string, rows []map[string]interface{}) map[string]interface{} {
+	if rows == nil {
+		rows = []map[string]interface{}{}
+	}
+	out := map[string]interface{}{
+		"cluster": cluster, "is_cluster": cluster != "", "supported": true,
+		"degraded": degraded, "data": rows,
+	}
+	if remoteGrant != "" {
+		out["remote_grant"] = remoteGrant
+		out["ch_user"] = cs.user
+	}
+	return out
 }
 
 // writeAccessDenied answers a drill-down whose system table the session's
@@ -177,7 +200,7 @@ func (h *ClusterHealthHandler) liveHandler(build func(cluster string) string, ta
 		}
 		cluster := h.resolveCluster(r, cs)
 
-		rows, degraded, err := h.execFanOut(cs, cluster, build)
+		rows, degraded, remoteGrant, err := h.execFanOut(cs, cluster, build)
 		if err != nil && clusterhealth.IsAccessDenied(err.Error()) {
 			writeAccessDenied(w, cs, cluster, table)
 			return
@@ -193,13 +216,7 @@ func (h *ClusterHealthHandler) liveHandler(build func(cluster string) string, ta
 			writeError(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		if rows == nil {
-			rows = []map[string]interface{}{}
-		}
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"cluster": cluster, "is_cluster": cluster != "", "supported": true,
-			"degraded": degraded, "data": rows,
-		})
+		writeJSON(w, http.StatusOK, liveResponse(cs, cluster, degraded, remoteGrant, rows))
 	}
 }
 
@@ -214,7 +231,7 @@ func (h *ClusterHealthHandler) getLongQueries(w http.ResponseWriter, r *http.Req
 	threshold := h.thresholdFor(cs.connID)
 
 	build := func(c string) string { return clusterhealth.LongQueriesQuery(c, threshold) }
-	rows, degraded, err := h.execFanOut(cs, cluster, build)
+	rows, degraded, remoteGrant, err := h.execFanOut(cs, cluster, build)
 	if err != nil && clusterhealth.IsAccessDenied(err.Error()) {
 		writeAccessDenied(w, cs, cluster, "system.processes")
 		return
@@ -224,13 +241,9 @@ func (h *ClusterHealthHandler) getLongQueries(w http.ResponseWriter, r *http.Req
 		writeError(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	if rows == nil {
-		rows = []map[string]interface{}{}
-	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"cluster": cluster, "is_cluster": cluster != "", "supported": true,
-		"degraded": degraded, "threshold_seconds": threshold, "data": rows,
-	})
+	body := liveResponse(cs, cluster, degraded, remoteGrant, rows)
+	body["threshold_seconds"] = threshold
+	writeJSON(w, http.StatusOK, body)
 }
 
 // GetSummary returns the live per-node health rollup plus parts limits — the data
@@ -273,7 +286,10 @@ func (h *ClusterHealthHandler) GetSummary(w http.ResponseWriter, r *http.Request
 		// System tables the session's ClickHouse user may not read; what
 		// they feed is unknown until an admin grants SELECT on them.
 		"access_denied": denied,
-		"ch_user":       cs.user,
+		// The grant the user lacks when the page shows the connected node
+		// only because the fan-out was denied; "" otherwise.
+		"remote_grant": col.RemoteGrant,
+		"ch_user":      cs.user,
 	})
 }
 

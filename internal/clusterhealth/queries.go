@@ -290,8 +290,17 @@ GROUP BY node FORMAT JSON`
 
 // NodesQuery returns one row per node that answered the fan-out. It seeds a
 // sample per reachable node so FlagMissingNodes can tell silent nodes apart.
+//
+// The fan-out reads system.clusters, not system.one: over a remote source
+// ClickHouse wants SHOW COLUMNS on the table, which no user has on system.one
+// unless granted, while a user who got as far as a cluster name can already
+// read system.clusters. The local form keeps system.one, readable by anyone.
 func NodesQuery(cluster string) string {
-	return `SELECT DISTINCT hostName() AS node FROM ` + source(cluster, "one") + ` FORMAT JSON`
+	table := "one"
+	if IsValidClusterName(cluster) {
+		table = "clusters"
+	}
+	return `SELECT DISTINCT hostName() AS node FROM ` + source(cluster, table) + ` FORMAT JSON`
 }
 
 // ClusterNodesQuery lists the nodes a cluster is defined with. For the local

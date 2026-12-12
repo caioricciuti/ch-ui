@@ -37,6 +37,9 @@ type Collection struct {
 	Limits   PartsLimits
 	Errors   map[string]string
 	Complete bool
+	// RemoteGrant is the grant the user lacks when LiveSummary fell back to
+	// the local node because the fan-out was denied (see RemoteGrant).
+	RemoteGrant string
 }
 
 // CollectSamples runs the per-node aggregate queries and merges them into one
@@ -188,6 +191,7 @@ func LiveSummary(exec ExecFunc, cluster string, longQueryThreshold int, captured
 	if err != nil && cluster != "" {
 		if c2, err2 := CollectSamples(exec, "", longQueryThreshold, capturedAt); err2 == nil {
 			c2.Samples = FlagMissingNodes(exec, cluster, c2.Samples, capturedAt, false)
+			c2.RemoteGrant = RemoteGrant(err.Error())
 			return c2, true, nil
 		}
 	}
