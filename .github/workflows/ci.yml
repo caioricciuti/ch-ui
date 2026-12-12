@@ -228,17 +228,14 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Four advisories ignored, build-time only (the site is static):
-      # GHSA-rj75-hqrm-r3gf postcss-selector-parser 6.x (via postcss-nested
-      # in expressive-code). Fixed only in 7.1.6, a major the dependents do
-      # not accept; it parses our own CSS, never untrusted input.
+      # Three advisories ignored, build-time only (the site is static):
       # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff
       # css-what 7.x (via svgo > css-select under astro). Fixed only in
       # 8.1.0, a major svgo and css-select 6 do not accept; it parses our
       # own SVG and CSS at build time, never untrusted input. Drop these
       # three once svgo ships a release on css-what ^8.
       - name: Dependency audit
-        run: bun audit --ignore=GHSA-rj75-hqrm-r3gf --ignore=GHSA-4x64-245j-54h4 --ignore=GHSA-2xp8-p559-r942 --ignore=GHSA-9j36-46c5-8qff
+        run: bun audit --ignore=GHSA-4x64-245j-54h4 --ignore=GHSA-2xp8-p559-r942 --ignore=GHSA-9j36-46c5-8qff
 
       # The build is the check: it regenerates the changelog page from
       # CHANGELOG.md, renders every page and fails on a sidebar entry that
