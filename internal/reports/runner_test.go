@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/caioricciuti/ch-ui/internal/alerts"
 	"github.com/caioricciuti/ch-ui/internal/config"
+	"github.com/caioricciuti/ch-ui/internal/connslots"
 	"github.com/caioricciuti/ch-ui/internal/crypto"
 	"github.com/caioricciuti/ch-ui/internal/dashboards"
 	"github.com/caioricciuti/ch-ui/internal/database"
@@ -366,6 +368,27 @@ func TestSkipIfEmpty(t *testing.T) {
 	}
 	if d.Status != "skipped" || len(f.send.sent) != 0 {
 		t.Fatalf("status %s, %d sends", d.Status, len(f.send.sent))
+	}
+}
+
+// A connection with every run slot taken answers busy; reports on another
+// connection still run.
+func TestBusyConnectionLeavesOthersFree(t *testing.T) {
+	f := newFixture(t, "service_account")
+	for i := 0; i < connslots.PerConnection; i++ {
+		held := &database.ReportSubscription{ID: "held-" + strconv.Itoa(i), ConnectionID: "busy"}
+		if !f.runner.acquire(held) {
+			t.Fatal("could not take the busy connection's slots")
+		}
+		defer f.runner.release(held)
+	}
+	onBusy := *f.sub
+	onBusy.ID, onBusy.ConnectionID = "other", "busy"
+	if _, err := f.runner.Preview(context.Background(), &onBusy); !errors.Is(err, ErrBusy) {
+		t.Fatalf("preview on the busy connection = %v, want ErrBusy", err)
+	}
+	if _, err := f.runner.Preview(context.Background(), f.sub); err != nil {
+		t.Fatalf("preview on another connection = %v, want it to run", err)
 	}
 }
 

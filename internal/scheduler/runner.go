@@ -14,16 +14,14 @@ import (
 	"time"
 
 	"github.com/caioricciuti/ch-ui/internal/alerts"
+	"github.com/caioricciuti/ch-ui/internal/connslots"
 	"github.com/caioricciuti/ch-ui/internal/cronexpr"
 	"github.com/caioricciuti/ch-ui/internal/database"
 	"github.com/caioricciuti/ch-ui/internal/safe"
 	"github.com/caioricciuti/ch-ui/internal/tunnel"
 )
 
-const (
-	tickInterval  = 30 * time.Second
-	maxConcurrent = 3
-)
+const tickInterval = 30 * time.Second
 
 // Runner executes due scheduled jobs on a 30-second tick interval.
 type Runner struct {
@@ -40,8 +38,10 @@ type Runner struct {
 	// schedule never overlaps itself while the ticker keeps starting others.
 	mu      sync.Mutex
 	running map[string]bool
-	slots   chan struct{}
-	wg      sync.WaitGroup
+	// slots caps the runs in flight per connection and overall, so a slow
+	// connection never holds up the schedules of another.
+	slots *connslots.Limiter
+	wg    sync.WaitGroup
 }
 
 // NewRunner creates a new schedule runner. pro reports whether Pro work may
@@ -58,7 +58,7 @@ func NewRunner(db *database.DB, gw *tunnel.Gateway, secret string, pro func() bo
 		pro:     pro,
 		stopCh:  make(chan struct{}),
 		running: make(map[string]bool),
-		slots:   make(chan struct{}, maxConcurrent),
+		slots:   connslots.New(connslots.PerConnection, connslots.Total),
 	}
 }
 
@@ -87,10 +87,10 @@ func (r *Runner) Stop() {
 	close(r.stopCh)
 }
 
-// tick starts every due schedule that is not already running, up to
-// maxConcurrent runs in flight, and returns without waiting for them. A
-// schedule left out because all slots are busy stays due and starts on a
-// later tick.
+// tick starts every due schedule that is not already running and returns
+// without waiting for them. Runs in flight are capped per connection and
+// overall (see connslots); a schedule left out because its connection's slots
+// or all slots are busy stays due and starts on a later tick.
 func (r *Runner) tick() {
 	if r.pro == nil || !r.pro() {
 		r.paused = true
@@ -124,10 +124,9 @@ func (r *Runner) tick() {
 			r.skipMissedRun(s, now)
 			continue
 		}
-		if !r.start(s) {
-			break
+		if r.start(s) {
+			started++
 		}
-		started++
 	}
 
 	if started > 0 {
@@ -141,12 +140,24 @@ func (r *Runner) isRunning(id string) bool {
 	return r.running[id]
 }
 
-// start runs s in the background when a slot is free; false means all slots
-// are busy.
+// slotConnection is the connection a schedule's run counts against: its own,
+// else (older schedules) its saved query's.
+func (r *Runner) slotConnection(s database.Schedule) string {
+	if id := ConnectionFor(&s, nil); id != "" {
+		return id
+	}
+	q, err := r.db.GetSavedQueryByID(s.SavedQueryID)
+	if err != nil {
+		return ""
+	}
+	return ConnectionFor(&s, q)
+}
+
+// start runs s in the background when its connection has a free slot; false
+// means that connection's slots, or all slots, are busy.
 func (r *Runner) start(s database.Schedule) bool {
-	select {
-	case r.slots <- struct{}{}:
-	default:
+	conn := r.slotConnection(s)
+	if !r.slots.TryAcquire(conn) {
 		return false
 	}
 	r.mu.Lock()
@@ -159,7 +170,7 @@ func (r *Runner) start(s database.Schedule) bool {
 			r.mu.Lock()
 			delete(r.running, s.ID)
 			r.mu.Unlock()
-			<-r.slots
+			r.slots.Release(conn)
 		}()
 		defer safe.Recover("scheduler-run")
 		r.runSchedule(s)

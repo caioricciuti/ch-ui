@@ -49,9 +49,6 @@ const (
 	MaxTimeout        = 300
 	MaxTargets        = 5
 	MaxRecipients     = 20
-	// MaxConcurrent bounds the runs in flight: scheduled, manual and
-	// previews together.
-	MaxConcurrent = 3
 	// MaxConsecutiveFailures turns a subscription off.
 	MaxConsecutiveFailures = 10
 	// SendAttempts is how often one target is tried before it fails.
