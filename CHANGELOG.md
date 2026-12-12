@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.34.2] - 2026-12-12
+
+Security patch. The JOSE library behind SSO sign-in moves from 4.1.6 to 4.1.8 and picks up five security fixes published upstream.
+
+### Upgrade notes
+
+- **Update the server.** The library is only used by SSO sign-in (OIDC), which runs on the server. Agents are unchanged in behavior, but updating them keeps versions aligned.
+
+### Security
+
+- go-jose 4.1.8, which includes the 4.1.7 fixes for GHSA-r39w-98wm-9pp6 (panic on an invalid RSA key thumbprint), GHSA-27pc-rm86-68pq (panic on a claim matching an embedded unexported field), GHSA-p9j4-2j95-j4rv (unprotected JWE headers overriding empty protected values), GHSA-v6h2-qj3f-2h6v (unbounded RSA size in certificate verification) and GHSA-c67m-wr4h-2ccg (denial of service on JWS and JWE JSON serialization). CH-UI reaches the library only through go-oidc when verifying ID tokens, and govulncheck reports none of these as reachable (#484).
+
+### Changed
+
+- Dependencies: coreos/go-oidc 3.22.0, modernc.org/sqlite 1.64.0 (#484).
+- Site: astro 7.4.14 (#485).
+
 ## [2.34.1] - 2026-12-11
 
 Security patch. CH-UI is now built with Go 1.26.12, which fixes five vulnerabilities in the HTTP library, the multipart parser and IDNA processing, and the browser sanitizer dependency picks up one more. Four workspace fixes cover query bindings, sign-out and large exports.
