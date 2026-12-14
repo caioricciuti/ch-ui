@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.35.1] - 2026-12-14
+
+Security release. A reported hole let people with the analyst role read CH-UI's own database through a SQLite pipeline source. Fixing it led to a wider audit, and this release closes what that found.
+
+### Upgrade notes
+
+- **Update the server soon**, above all if people you would not trust with admin access have the analyst role or an MCP key. Update agents installed as a Linux service too; the others are unchanged.
+- **If untrusted people had analyst access:** review database pipelines you do not recognise, sign everyone out, and rotate the credentials stored in CH-UI and `APP_SECRET_KEY`.
+- **Sessions survive the upgrade.** Rolling back to 2.35.0 signs everyone out.
+- Changing the server of a pipeline source, alert channel, AI provider or SSO issuer now asks for its password or key again.
+- SQLite sources open read-only and cannot use `ATTACH`. MySQL and PostgreSQL sources connect over TCP only.
+- A webhook request can carry up to 100,000 records. Split larger ones.
+- Only admins can start a governance sync, see alert channel settings, or save a PostgreSQL source that uses certificate files.
+- Governance policies now also apply to scheduled queries and model runs, so a run a policy blocks fails with the policy's name.
+- MCP keys with a database allowlist refuse SQL they cannot read with certainty, such as an unquoted column called `format` in a `JOIN`. The message says what to put in backticks.
+
+### Security
+
+- SQLite pipeline sources: one admin-only check for the editor, API, Brain, MCP and the runner, which resolves paths the way SQLite does. Brain works only on pipelines of its chat's connection (GHSA-636p-fppg-vvff).
+- Session tokens are stored as SHA-256 hashes (GHSA-636p-fppg-vvff).
+- A MySQL server named in a pipeline could ask CH-UI for any file it can read. `LOCAL INFILE` is now always off, PostgreSQL `passfile` and `service` are refused, and sources cannot reach cloud metadata addresses.
+- An AI client could register a `javascript:` return address and run script in the session of a person who answered its access request. Such addresses are refused.
+- The MCP database allowlist could be bypassed with keywords used as names, a CTE named like a table, the function form of `IN`, or a query inside a model's `ORDER BY` or engine.
+- Stored passwords and keys are only sent to the server they were saved for.
+- Share links can only be revoked by their creator or an admin. Personal MCP keys can only be rotated by their owner. Brain approvals count only on the chat's own connection.
+- Dropping a ClickHouse user revokes its MCP keys, enforcing SSO ends AI client access from password sign-ins, and `reset-admin` also lowers the access AI clients got from admins.
+- A ClickHouse admin no longer becomes CH-UI admin automatically once setup has closed. `reset-admin` opens it again for one sign-in.
+- Governance policies cover saved query runs, model previews, schedules, model runs, and MCP explain and estimate.
+- The database, its directory and backups are no longer readable by other users of the machine.
+- Webhook and ingest bodies are read record by record, so a small compressed request of tiny records no longer expands into a huge list in memory before the limit applies.
+- Query history and the audit log also mask named collections, dictionary passwords, `url()` headers and more table engines.
+- One valid sign-in no longer clears the failed attempts of its address, and the sign-in page for AI clients is rate limited.
+- Installing the agent service no longer uses a predictable file in `/tmp`.
+
+### Changed
+
+- Brain's card for a delete shows the name of the object the server found.
+
 ## [2.35.0] - 2026-12-12
 
 Two fixes for installs with more than one connection or a restricted ClickHouse user: scheduled queries and reports get their run slots per connection, and Cluster Health names the grant that is missing when it can only see the connected node.
