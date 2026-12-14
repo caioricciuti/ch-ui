@@ -34,6 +34,55 @@ var allowedSinkTypes = map[string]bool{
 	"sink_clickhouse": true,
 }
 
+// pipelineOnConnection loads a pipeline of the connection the person is on.
+// Pipelines run with their connection's credentials, so one on another
+// connection is reported as not found, as the REST routes do.
+func pipelineOnConnection(tctx Context, id string) (*database.Pipeline, error) {
+	p, err := tctx.DB.GetPipelineByID(id)
+	if err != nil {
+		return nil, fmt.Errorf("pipeline lookup: %w", err)
+	}
+	if p == nil || p.ConnectionID != tctx.ConnectionID {
+		return nil, fmt.Errorf("pipeline %s not found on this connection", id)
+	}
+	return p, nil
+}
+
+func pipelineActive(p *database.Pipeline) bool {
+	return p.Status == "running" || p.Status == "starting"
+}
+
+// checkSourceFiles applies the rules the Pipelines page has: only admins may
+// use a source that reads files on this server, and never CH-UI's own.
+func checkSourceFiles(tctx Context, nodeType string, cfg map[string]interface{}) error {
+	if tctx.Role != "admin" && pipelines.ReadsCertificateFiles(nodeType, cfg) {
+		return pipelines.ErrCertificateAdminOnly
+	}
+	if !pipelines.IsSQLiteSource(nodeType, cfg) {
+		return nil
+	}
+	if tctx.Role != "admin" {
+		return pipelines.ErrSQLiteAdminOnly
+	}
+	connStr, _ := cfg["connection_string"].(string)
+	return pipelines.CheckSQLitePath(connStr, tctx.DataDir)
+}
+
+// encryptNodeConfig returns the config as stored, with its secrets encrypted.
+func encryptNodeConfig(tctx Context, cfg map[string]interface{}) (string, error) {
+	for k, v := range cfg {
+		if v == pipelines.SecretMask && pipelines.IsSecretField(k) {
+			return "", fmt.Errorf("%s is masked; ask the person for the value, or tell them to edit the pipeline on the Pipelines page", k)
+		}
+	}
+	enc, err := pipelines.EncryptConfigSecrets(cfg, nil, tctx.SecretKey)
+	if err != nil {
+		return "", err
+	}
+	out, err := json.Marshal(enc)
+	return string(out), err
+}
+
 var getPipelineGraph = Tool{
 	Name:        "get_pipeline_graph",
 	Description: "Get a pipeline's current source/sink nodes and edges. ALWAYS call this before configure_pipeline so you know whether the pipeline is empty or already wired.",
@@ -55,6 +104,9 @@ var getPipelineGraph = Tool{
 		if in.PipelineID == "" {
 			return nil, errors.New("pipeline_id is required")
 		}
+		if _, err := pipelineOnConnection(tctx, in.PipelineID); err != nil {
+			return nil, err
+		}
 		nodes, edges, err := tctx.DB.GetPipelineGraph(in.PipelineID)
 		if err != nil {
 			return nil, fmt.Errorf("get pipeline graph: %w", err)
@@ -69,7 +121,7 @@ var getPipelineGraph = Tool{
 				"id":        n.ID,
 				"node_type": n.NodeType,
 				"label":     n.Label,
-				"config":    redactSecrets(cfg),
+				"config":    pipelines.MaskConfigSecrets(cfg),
 			})
 		}
 		edgeOut := make([]map[string]any, 0, len(edges))
@@ -90,13 +142,14 @@ var getPipelineGraph = Tool{
 }
 
 var configurePipeline = Tool{
-	Name: "configure_pipeline",
+	Name:        "configure_pipeline",
+	AuditAction: "pipeline.configured",
 	Description: `Wire a pipeline end-to-end in ONE call: creates a source node, a sink node, and the edge between them. Replaces any existing graph (call get_pipeline_graph first if you want to preserve).
 
 Source node_type and config keys (REQUIRED for each):
-- source_webhook: { auth_enabled?: bool, batch_size?: number, batch_timeout_ms?: number }
+- source_webhook: { batch_size?: number, batch_timeout_ms?: number }. A token is always generated; the person copies it from the pipeline editor
 - source_kafka: { brokers: string, topic: string, consumer_group: string, sasl_mechanism?, sasl_username?, sasl_password?, use_tls?: bool, batch_size?, batch_timeout_ms? }
-- source_database: { db_type: "postgres"|"mysql"|"sqlite", connection_string: string, query: string, poll_interval?, watermark_column?, batch_size? }
+- source_database: { db_type: "postgres"|"mysql"|"sqlite" (admins only), connection_string: string, query: string, poll_interval?, watermark_column?, batch_size? }
 - source_s3: { endpoint?, region?, bucket: string, prefix?, access_key: string, secret_key: string, format: "json"|"ndjson"|"csv", poll_interval?, batch_size? }
 - source_ingest: { signal: "logs"|"traces"|"events", ttl_days?: number, rate_limit_rps?: number, daily_quota_mb?: number }. Shippers push OTLP or JSON to /ingest/v1/<signal> with an ingest key the user creates in the pipeline editor. For logs/traces use table otel_logs/otel_traces with create_table: true
 
@@ -163,12 +216,19 @@ After configuring, propose start_pipeline in the same turn.`,
 		if missing := missingFields(in.Sink.NodeType, in.Sink.Config); len(missing) > 0 {
 			return nil, fmt.Errorf("sink missing required config: %s", strings.Join(missing, ", "))
 		}
+		if in.Source.NodeType == "source_webhook" {
+			pipelines.RequireWebhookToken(&in.Source.Config)
+		}
 		if err := validateIngestSource(in.Source.NodeType, in.Source.Config); err != nil {
 			return nil, err
 		}
 
-		if _, err := tctx.DB.GetPipelineByID(in.PipelineID); err != nil {
-			return nil, fmt.Errorf("pipeline lookup: %w", err)
+		p, err := pipelineOnConnection(tctx, in.PipelineID)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkSourceFiles(tctx, in.Source.NodeType, in.Source.Config); err != nil {
+			return nil, err
 		}
 
 		var sinkNotes []string
@@ -180,8 +240,14 @@ After configuring, propose start_pipeline in the same turn.`,
 		sinkID := uuid.NewString()
 		edgeID := uuid.NewString()
 
-		sourceConfigJSON, _ := json.Marshal(in.Source.Config)
-		sinkConfigJSON, _ := json.Marshal(in.Sink.Config)
+		sourceConfigJSON, err := encryptNodeConfig(tctx, in.Source.Config)
+		if err != nil {
+			return nil, fmt.Errorf("source config: %w", err)
+		}
+		sinkConfigJSON, err := encryptNodeConfig(tctx, in.Sink.Config)
+		if err != nil {
+			return nil, fmt.Errorf("sink config: %w", err)
+		}
 
 		sourceLabel := in.Source.Label
 		if sourceLabel == "" {
@@ -200,7 +266,7 @@ After configuring, propose start_pipeline in the same turn.`,
 				Label:           sourceLabel,
 				PositionX:       100,
 				PositionY:       150,
-				ConfigEncrypted: string(sourceConfigJSON),
+				ConfigEncrypted: sourceConfigJSON,
 			},
 			{
 				ID:              sinkID,
@@ -209,7 +275,7 @@ After configuring, propose start_pipeline in the same turn.`,
 				Label:           sinkLabel,
 				PositionX:       500,
 				PositionY:       150,
-				ConfigEncrypted: string(sinkConfigJSON),
+				ConfigEncrypted: sinkConfigJSON,
 			},
 		}
 		edges := []database.PipelineEdge{
@@ -225,6 +291,7 @@ After configuring, propose start_pipeline in the same turn.`,
 		}
 		result := map[string]any{
 			"configured":     true,
+			"name":           p.Name,
 			"pipeline_id":    in.PipelineID,
 			"source_node_id": sourceID,
 			"sink_node_id":   sinkID,
@@ -287,6 +354,7 @@ func clickHouseTableExists(tctx Context, db, table string) bool {
 
 var startPipeline = Tool{
 	Name:             "start_pipeline",
+	AuditAction:      "pipeline.started",
 	Description:      "Start a configured pipeline (begins ingesting from source → sink). Will fail if the pipeline graph is empty — configure_pipeline first.",
 	RequiresApproval: true,
 	Parameters: mustJSON(map[string]any{
@@ -310,11 +378,26 @@ var startPipeline = Tool{
 		if tctx.StartPipeline == nil {
 			return nil, errors.New("start_pipeline is not available in this context")
 		}
+		p, err := pipelineOnConnection(tctx, in.PipelineID)
+		if err != nil {
+			return nil, err
+		}
+		if pipelineActive(p) {
+			return nil, errors.New("the pipeline is already running")
+		}
+		nodes, _, err := tctx.DB.GetPipelineGraph(in.PipelineID)
+		if err != nil {
+			return nil, fmt.Errorf("get pipeline graph: %w", err)
+		}
+		if tctx.Role != "admin" && pipelines.HasSQLiteSource(nodes) {
+			return nil, pipelines.ErrSQLiteAdminOnly
+		}
 		if err := tctx.StartPipeline(in.PipelineID); err != nil {
 			return nil, fmt.Errorf("start pipeline: %w", err)
 		}
 		return map[string]any{
 			"started":     true,
+			"name":        p.Name,
 			"pipeline_id": in.PipelineID,
 			"open_url":    tctx.AbsURL("/pipelines/" + in.PipelineID),
 		}, nil
@@ -368,26 +451,26 @@ func labelFromNodeType(nodeType string) string {
 	return strings.ToUpper(name[:1]) + name[1:]
 }
 
-var secretKeys = map[string]bool{
-	"password":          true,
-	"sasl_password":     true,
-	"secret_key":        true,
-	"connection_string": true,
-	"api_key":           true,
-	"auth_token":        true,
-}
-
-func redactSecrets(cfg map[string]any) map[string]any {
-	if cfg == nil {
-		return nil
+// StorableArgs returns a tool call's arguments as they may be written to the
+// approval queue and the tool call history: without the pipeline secrets
+// configure_pipeline takes.
+func StorableArgs(tool, args string) string {
+	if tool != configurePipeline.Name {
+		return args
 	}
-	out := make(map[string]any, len(cfg))
-	for k, v := range cfg {
-		if secretKeys[k] {
-			out[k] = "***"
-		} else {
-			out[k] = v
+	var in map[string]any
+	if json.Unmarshal([]byte(args), &in) != nil {
+		return "{}"
+	}
+	for _, side := range []string{"source", "sink"} {
+		node, _ := in[side].(map[string]any)
+		if cfg, ok := node["config"].(map[string]any); ok {
+			node["config"] = pipelines.MaskConfigSecrets(cfg)
 		}
 	}
-	return out
+	out, err := json.Marshal(in)
+	if err != nil {
+		return "{}"
+	}
+	return string(out)
 }

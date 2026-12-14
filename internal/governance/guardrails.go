@@ -6,6 +6,7 @@
 package governance
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"regexp"
@@ -71,6 +72,22 @@ func NewGuardrailService(store *Store, db *database.DB) *GuardrailService {
 // query when the access data is stale or missing (fail open).
 func (s *GuardrailService) EvaluateQuery(connectionID, user, queryText, requestEndpoint string) (GuardrailDecision, error) {
 	return s.EvaluateQueryInDatabase(connectionID, user, "", queryText, requestEndpoint)
+}
+
+// CheckBackground is EvaluateQuery for jobs that run without a person
+// waiting: it returns an error that can be stored on the run.
+func (s *GuardrailService) CheckBackground(connectionID, user, queryText, requestEndpoint string) error {
+	decision, err := s.EvaluateQuery(connectionID, user, queryText, requestEndpoint)
+	if err != nil {
+		return fmt.Errorf("the governance policies could not be checked, so the query was not run: %w", err)
+	}
+	if decision.Allowed {
+		return nil
+	}
+	if b := decision.Block; b != nil && b.PolicyName != "" {
+		return fmt.Errorf("blocked by governance policy %q: %s", b.PolicyName, b.Detail)
+	}
+	return errors.New("blocked by a governance policy")
 }
 
 // EvaluateQueryInDatabase is EvaluateQuery with the session's current

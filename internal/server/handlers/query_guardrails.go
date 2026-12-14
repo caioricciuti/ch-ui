@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/caioricciuti/ch-ui/internal/config"
 	"github.com/caioricciuti/ch-ui/internal/governance"
 	"github.com/caioricciuti/ch-ui/internal/server/middleware"
 )
@@ -89,4 +90,10 @@ func (h *QueryHandler) writePolicyBlocked(w http.ResponseWriter, block *governan
 		"enforcement_mode": block.EnforcementMode,
 		"violation_id":     block.ViolationID,
 	})
+}
+
+// enforceGuardrails applies the governance policies to a query that runs
+// outside the editor (a saved query, a model preview), with the same rules.
+func enforceGuardrails(w http.ResponseWriter, r *http.Request, svc *governance.GuardrailService, cfg *config.Config, sql string) bool {
+	return (&QueryHandler{Guardrails: svc, Config: cfg}).enforceGuardrailsForQuery(w, r, sql, r.URL.Path)
 }

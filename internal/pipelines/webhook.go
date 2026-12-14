@@ -3,6 +3,7 @@ package pipelines
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -238,6 +239,12 @@ func parseWebhookBody(body []byte, contentType string) ([]Record, error) {
 		return nil, fmt.Errorf("empty body")
 	}
 
+	// Arrays are read element by element, so a body of tiny records hits the
+	// limit before it is in memory.
+	if trimmed[0] == '[' {
+		return parseWebhookArray(trimmed)
+	}
+
 	var whole interface{}
 	if err := json.Unmarshal(trimmed, &whole); err == nil {
 		switch whole.(type) {
@@ -247,34 +254,20 @@ func parseWebhookBody(body []byte, contentType string) ([]Record, error) {
 				return nil, err
 			}
 			return []Record{rec}, nil
-		case []interface{}:
-			var arr []json.RawMessage
-			if err := json.Unmarshal(trimmed, &arr); err != nil {
-				return nil, fmt.Errorf("invalid JSON array: %w", err)
-			}
-			records := make([]Record, 0, len(arr))
-			for _, raw := range arr {
-				rec, err := webhookRecord(raw)
-				if err != nil {
-					return nil, fmt.Errorf("invalid JSON object in array: %w", err)
-				}
-				records = append(records, rec)
-			}
-			return records, nil
 		default:
 			return nil, fmt.Errorf("body must be a JSON object, an array of objects, or NDJSON")
 		}
 	}
-	if trimmed[0] == '[' {
-		return nil, fmt.Errorf("invalid JSON array")
-	}
 
 	// NDJSON
 	var records []Record
-	for _, line := range bytes.Split(trimmed, []byte("\n")) {
+	for line := range bytes.Lines(trimmed) {
 		line = bytes.TrimSpace(line)
 		if len(line) == 0 {
 			continue
+		}
+		if len(records) >= webhookMaxRecords {
+			return nil, errTooManyRecords
 		}
 		rec, err := webhookRecord(line)
 		if err != nil {
@@ -283,6 +276,53 @@ func parseWebhookBody(body []byte, contentType string) ([]Record, error) {
 		records = append(records, rec)
 	}
 	return records, nil
+}
+
+// webhookMaxRecords is the most records one request may carry, the limit the
+// other ingest endpoints have.
+const webhookMaxRecords = 100_000
+
+var errTooManyRecords = fmt.Errorf("too many records in one request (max %d); send smaller batches", webhookMaxRecords)
+
+func parseWebhookArray(body []byte) ([]Record, error) {
+	dec := json.NewDecoder(bytes.NewReader(body))
+	if _, err := dec.Token(); err != nil {
+		return nil, fmt.Errorf("invalid JSON array: %w", err)
+	}
+	records := []Record{}
+	for dec.More() {
+		if len(records) >= webhookMaxRecords {
+			return nil, errTooManyRecords
+		}
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			return nil, fmt.Errorf("invalid JSON array: %w", err)
+		}
+		rec, err := webhookRecord(raw)
+		if err != nil {
+			return nil, fmt.Errorf("invalid JSON object in array: %w", err)
+		}
+		records = append(records, rec)
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, fmt.Errorf("invalid JSON array: %w", err)
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("invalid JSON array: unexpected data after it")
+	}
+	return records, nil
+}
+
+// RequireWebhookToken gives a webhook source config a random token when it
+// has none.
+func RequireWebhookToken(cfg *map[string]interface{}) {
+	if *cfg == nil {
+		*cfg = map[string]interface{}{}
+	}
+	if s, _ := (*cfg)["auth_token"].(string); strings.TrimSpace(s) == "" {
+		(*cfg)["auth_token"] = rand.Text()
+	}
+	(*cfg)["auth_enabled"] = true
 }
 
 // webhookRecord parses one JSON object and keeps it compacted on one line,

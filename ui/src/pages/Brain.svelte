@@ -298,6 +298,7 @@
               args: event.args,
               status: 'pending_approval' as const,
               approvalId: event.approvalId,
+              target: event.target || undefined,
             }
             messages = messages.map((m, i) => {
               if (i !== assistantIdx) return m

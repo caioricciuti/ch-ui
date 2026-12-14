@@ -203,7 +203,11 @@ func TestBrainApprovalOnlyRequesterDecides(t *testing.T) {
 	r := chi.NewRouter()
 	r.Route("/brain", h.Routes)
 
-	if err := db.CreateBrainApproval("appr-1", "chat-1", "msg-1", "tc-1", "create_dashboard", "{}", middleware.Actor(p.alice)); err != nil {
+	chatID, err := db.CreateBrainChat(middleware.Actor(p.alice), p.alice.ConnectionID, "c", "", "", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CreateBrainApproval("appr-1", chatID, "msg-1", "tc-1", "create_dashboard", "{}", middleware.Actor(p.alice)); err != nil {
 		t.Fatal(err)
 	}
 	for _, who := range []*middleware.SessionInfo{p.bob, p.password} {

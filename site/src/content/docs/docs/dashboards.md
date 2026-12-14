@@ -495,7 +495,7 @@ POST /api/dashboards/{id}/shares
 # Invite someone by email to a share
 POST /api/dashboards/{id}/shares/{shareId}/invite
 
-# Revoke a share
+# Revoke a share (its creator or an admin)
 DELETE /api/dashboards/{id}/shares/{shareId}
 ```
 

@@ -371,9 +371,15 @@ func (a *credentialAttempt) failed() {
 	a.held, a.ended = nil, true
 }
 
-// succeeded clears the limits of every held slot.
+// succeeded clears the user's limit. The address keeps its failure count until
+// it expires: otherwise one valid account would reset it between guesses at
+// other people's passwords.
 func (a *credentialAttempt) succeeded() {
 	for _, s := range a.held {
+		if s.limitType == "ip" {
+			a.rl.Release(s.key)
+			continue
+		}
 		a.rl.ResetLimit(s.key)
 	}
 	a.held, a.ended = nil, true
@@ -1409,6 +1415,22 @@ func (h *AuthHandler) resolveUserRole(connectionID, username, password, clientIP
 		return detectedRole, ""
 	}
 
+	// Once an admin has signed in, "nobody has an admin override" can also
+	// mean the admins come from SSO groups. Only reset-admin reopens this.
+	closedAt, err := h.DB.GetSetting(settingSetupClosedAt)
+	if err != nil {
+		slog.Warn("Could not read setup state", "error", err)
+		return "viewer", ""
+	}
+	reopened, err := h.DB.GetSetting(database.SettingAdminBootstrapReopened)
+	if err != nil {
+		slog.Warn("Could not read setup state", "error", err)
+		return "viewer", ""
+	}
+	if closedAt != "" && reopened == "" {
+		return "viewer", "Your ClickHouse user has admin privileges, but this CH-UI already has an admin. Ask an existing admin to grant you the admin role in Admin → Users, or run \"ch-ui reset-admin\" on the server."
+	}
+
 	bootstrapped, err := h.DB.BootstrapFirstAdmin(username, connectionID)
 	if err != nil {
 		slog.Warn("Failed to bootstrap first admin role", "user", username, "error", err)
@@ -1416,6 +1438,9 @@ func (h *AuthHandler) resolveUserRole(connectionID, username, password, clientIP
 	}
 
 	if bootstrapped {
+		if err := h.DB.DeleteSetting(database.SettingAdminBootstrapReopened); err != nil {
+			slog.Warn("Could not close the admin bootstrap", "error", err)
+		}
 
 		_ = h.DB.CreateAuditLog(database.AuditLogParams{
 			Action:       "user_role.bootstrap_admin",

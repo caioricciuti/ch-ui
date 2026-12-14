@@ -33,6 +33,10 @@
     busy = true
     try {
       const res = approve ? await approveOAuthConsent(requestId) : await denyOAuthConsent(requestId)
+      // The server checks this too; never let a redirect run as script here.
+      if (/^\s*(javascript|data|vbscript|blob|filesystem|file|about|view-source):/i.test(res.redirect_url)) {
+        throw new Error('This client asked to return to an address CH-UI does not allow.')
+      }
       window.location.assign(res.redirect_url)
     } catch (e) {
       error = errorText(e)

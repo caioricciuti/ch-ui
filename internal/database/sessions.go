@@ -1,7 +1,9 @@
 package database
 
 import (
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -10,15 +12,55 @@ import (
 	"github.com/google/uuid"
 )
 
+// sessionTokenPrefix marks a hashed token in sessions.token.
+const sessionTokenPrefix = "sha256:"
+
+// hashSessionToken is what sessions.token stores. Only the browser holds the
+// token itself, so reading the database does not give anyone a live session.
+// Tokens are long and random, so a plain SHA-256 is enough.
+func hashSessionToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return sessionTokenPrefix + hex.EncodeToString(sum[:])
+}
+
+// migrateSessionTokenHash hashes the tokens older versions stored as is.
+// People stay signed in. Idempotent: safe to run on every start.
+func (db *DB) migrateSessionTokenHash() error {
+	rows, err := db.conn.Query("SELECT id, token FROM sessions WHERE substr(token, 1, ?) != ?", len(sessionTokenPrefix), sessionTokenPrefix)
+	if err != nil {
+		return fmt.Errorf("hash session tokens: %w", err)
+	}
+	defer rows.Close()
+	plain := map[string]string{}
+	for rows.Next() {
+		var id, token string
+		if err := rows.Scan(&id, &token); err != nil {
+			return fmt.Errorf("hash session tokens: %w", err)
+		}
+		plain[id] = token
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("hash session tokens: %w", err)
+	}
+	rows.Close()
+	for id, token := range plain {
+		if _, err := db.conn.Exec("UPDATE sessions SET token = ? WHERE id = ?", hashSessionToken(token), id); err != nil {
+			return fmt.Errorf("hash session tokens: %w", err)
+		}
+	}
+	return nil
+}
+
 // Session represents an authenticated session.
 type Session struct {
-	ID                string  `json:"id"`
-	ConnectionID      string  `json:"connection_id"`
-	ClickhouseUser    string  `json:"clickhouse_user"`
-	EncryptedPassword string  `json:"encrypted_password"`
-	Token             string  `json:"token"`
-	ExpiresAt         string  `json:"expires_at"`
-	UserRole          *string `json:"user_role"`
+	ID                string `json:"id"`
+	ConnectionID      string `json:"connection_id"`
+	ClickhouseUser    string `json:"clickhouse_user"`
+	EncryptedPassword string `json:"encrypted_password"`
+	// Token is the stored hash of the cookie value, never the value itself.
+	Token     string  `json:"-"`
+	ExpiresAt string  `json:"expires_at"`
+	UserRole  *string `json:"user_role"`
 	// AuthSubject is the human identity behind the session (the OIDC email) when
 	// it differs from ClickhouseUser. Empty for password logins, where the
 	// ClickHouse user is the identity.
@@ -62,7 +104,7 @@ type SessionUser struct {
 func (db *DB) GetSession(token string) (*Session, error) {
 	row := db.conn.QueryRow(
 		"SELECT id, connection_id, clickhouse_user, encrypted_password, token, expires_at, user_role, auth_subject, sso_identity_id, created_at FROM sessions WHERE token = ?",
-		token,
+		hashSessionToken(token),
 	)
 
 	var s Session
@@ -127,7 +169,7 @@ func (db *DB) RotateSession(oldToken string, params CreateSessionParams) (string
 	}
 	defer tx.Rollback()
 
-	res, err := tx.Exec("DELETE FROM sessions WHERE token = ?", oldToken)
+	res, err := tx.Exec("DELETE FROM sessions WHERE token = ?", hashSessionToken(oldToken))
 	if err != nil {
 		return "", fmt.Errorf("rotate session: delete: %w", err)
 	}
@@ -169,7 +211,7 @@ func insertSession(ex sessionExecer, params CreateSessionParams) (string, error)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, params.ConnectionID,
 		params.ClickhouseUser, params.EncryptedPassword,
-		params.Token, params.ExpiresAt, userRole, authSubject, identityID,
+		hashSessionToken(params.Token), params.ExpiresAt, userRole, authSubject, identityID,
 	)
 	if err != nil {
 		return "", fmt.Errorf("create session: %w", err)
@@ -179,7 +221,7 @@ func insertSession(ex sessionExecer, params CreateSessionParams) (string, error)
 
 // DeleteSession deletes a session by its token.
 func (db *DB) DeleteSession(token string) error {
-	_, err := db.conn.Exec("DELETE FROM sessions WHERE token = ?", token)
+	_, err := db.conn.Exec("DELETE FROM sessions WHERE token = ?", hashSessionToken(token))
 	if err != nil {
 		return fmt.Errorf("delete session: %w", err)
 	}

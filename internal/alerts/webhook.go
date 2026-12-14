@@ -22,6 +22,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/caioricciuti/ch-ui/internal/netutil"
 )
 
 // ChannelTypeWebhook POSTs a JSON payload to a URL. The "format" config
@@ -225,7 +227,7 @@ func webhookBody(format string, ev WebhookEvent) ([]byte, error) {
 func isNonPublicIP(ip net.IP) bool {
 	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
 		ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() ||
-		ip.IsMulticast() || ip.IsUnspecified()
+		ip.IsMulticast() || ip.IsUnspecified() || netutil.IsSharedOrNAT64(ip)
 }
 
 // webhookDialControl runs on the resolved address, which closes the DNS

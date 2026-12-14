@@ -68,20 +68,26 @@ func (m *Manager) systemdInstall(configPath string) error {
 	)
 
 	// Write service file (needs sudo)
-	tmpFile := "/tmp/ch-ui-agent.service"
-	if err := os.WriteFile(tmpFile, []byte(serviceContent), 0644); err != nil {
+	// A random name: a fixed one in /tmp could be created, and kept, by
+	// another user.
+	tmp, err := os.CreateTemp("", "ch-ui-agent-*.service")
+	if err != nil {
 		return fmt.Errorf("failed to write service file: %w", err)
 	}
-	defer os.Remove(tmpFile)
+	defer os.Remove(tmp.Name())
+	_, err = tmp.WriteString(serviceContent)
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return fmt.Errorf("failed to write service file: %w", err)
+	}
 
 	// Move to systemd directory
-	_, err := runCommandWithSudo(true, "mv", tmpFile, systemdServicePath)
+	_, err = runCommandWithSudo(true, "install", "-o", "root", "-g", "root", "-m", "644", tmp.Name(), systemdServicePath)
 	if err != nil {
 		return fmt.Errorf("failed to install service file: %w", err)
 	}
-
-	// Set permissions
-	runCommandWithSudo(true, "chmod", "644", systemdServicePath)
 
 	// Reload systemd
 	_, err = runCommandWithSudo(true, "systemctl", "daemon-reload")

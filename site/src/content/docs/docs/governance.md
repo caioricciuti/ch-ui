@@ -36,7 +36,7 @@ Governance caches ClickHouse metadata and access state in CH-UI's **local SQLite
 | `query_log` | `system.query_log` | Watermark-based incremental (`event_time_microseconds` plus `query_id`) | 5 min |
 | `access` | `system.users`, `system.roles`, `system.role_grants`, `system.grants` | Full resync | 5 min |
 
-Workers wake every 5 minutes and trigger a sync if data is older than 10 minutes (staleness threshold). You can also trigger syncs manually, full or single type.
+Workers wake every 5 minutes and trigger a sync if data is older than 10 minutes (staleness threshold). Admins can also trigger syncs manually, full or single type.
 
 Each connection syncs on its own, with a 5 minute timeout, so a slow or unreachable server does not hold up the others. A phase that fails is retried with a backoff: 10 minutes after the first failure, then 20, 40 and so on, up to 6 hours between attempts. A successful sync resets it, and **Sync now** always runs at once.
 
@@ -191,7 +191,7 @@ Policies belong to the connection they were created on. Listing, reading, editin
 
 ### Guardrails
 
-The guardrail service runs pre-execution checks on all query endpoints. If access state is stale (>10 minutes), missing, or the last access sync failed, an alert event is emitted but the query is allowed. These "Guardrail evaluation uncertain" alerts are kept apart per connection.
+The guardrail service runs pre-execution checks on all query endpoints, and on scheduled queries, model runs and their data tests. A background run is checked as the ClickHouse account it uses; a blocked one fails with the policy name in its run log. If access state is stale (>10 minutes), missing, or the last access sync failed, an alert event is emitted but the query is allowed. These "Guardrail evaluation uncertain" alerts are kept apart per connection.
 
 Guardrails are advisory. They match the query text, not a parsed plan, and they fail open when access data is stale or missing. The Policies tab says so. Use ClickHouse grants and row policies when a rule must hold.
 

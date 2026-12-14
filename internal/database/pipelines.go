@@ -603,3 +603,30 @@ func (db *DB) PipelineSourceNodes() (map[string]PipelineNode, error) {
 	}
 	return out, rows.Err()
 }
+
+// PipelineNodeConfigs returns every stored pipeline node config by node id.
+func (db *DB) PipelineNodeConfigs() (map[string]string, error) {
+	rows, err := db.conn.Query("SELECT id, config_encrypted FROM pipeline_nodes")
+	if err != nil {
+		return nil, fmt.Errorf("get pipeline node configs: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var id string
+		var cfg sql.NullString
+		if err := rows.Scan(&id, &cfg); err != nil {
+			return nil, fmt.Errorf("scan pipeline node config: %w", err)
+		}
+		out[id] = cfg.String
+	}
+	return out, rows.Err()
+}
+
+// ReplacePipelineNodeConfig stores next for a node whose config is still prev.
+func (db *DB) ReplacePipelineNodeConfig(id, prev, next string) error {
+	if _, err := db.conn.Exec("UPDATE pipeline_nodes SET config_encrypted = ? WHERE id = ? AND config_encrypted = ?", next, id, prev); err != nil {
+		return fmt.Errorf("replace pipeline node config: %w", err)
+	}
+	return nil
+}

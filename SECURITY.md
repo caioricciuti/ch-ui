@@ -11,8 +11,8 @@ running the most recent release.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 2.17.x  | :white_check_mark: |
-| < 2.17  | :x:                |
+| 2.35.x  | :white_check_mark: |
+| < 2.35  | :x:                |
 
 ## Reporting a vulnerability
 

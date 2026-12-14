@@ -263,8 +263,8 @@ func (rv *Receiver) hecEncodeRaw(in *admitted, q url.Values) ([]byte, int, error
 	meta.host, meta.source, meta.stype, meta.index = q.Get("host"), q.Get("source"), q.Get("sourcetype"), q.Get("index")
 	out := make([]byte, 0, len(in.body)*3)
 	n := 0
-	for _, line := range bytes.Split(in.body, []byte{'\n'}) {
-		line = bytes.TrimRight(line, "\r")
+	for line := range bytes.Lines(in.body) {
+		line = bytes.TrimRight(line, "\r\n")
 		if len(bytes.TrimSpace(line)) == 0 {
 			continue
 		}

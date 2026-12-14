@@ -91,6 +91,13 @@ func New(cfg *config.Config, db *database.DB, frontendFS fs.FS, agents *embedded
 	githubSyncer := ghclient.NewSyncer(db, cfg.AppSecretKey)
 	alertDispatcher := alerts.NewDispatcher(db, cfg)
 	guardrails := governance.NewGuardrailService(govStore, db)
+	backgroundGuard := func(connectionID, user, sql, endpoint string) error {
+		if !cfg.IsPro() {
+			return nil
+		}
+		return guardrails.CheckBackground(connectionID, user, sql, endpoint)
+	}
+	sched.Guard, modelRunner.Guard = backgroundGuard, backgroundGuard
 
 	// Initialize OIDC SSO if configured — via env/YAML (which always wins) or
 	// via the admin-managed DB config. Discovery hits the network, so bound it
@@ -296,7 +303,7 @@ func (s *Server) setupRoutes() {
 	r.Get("/.well-known/oauth-protected-resource", oauthHandler.ProtectedResourceMetadata)
 	r.Get("/.well-known/oauth-protected-resource/mcp", oauthHandler.ProtectedResourceMetadata)
 	r.Get("/.well-known/oauth-authorization-server", oauthHandler.AuthorizationServerMetadata)
-	r.Get("/oauth/authorize", oauthHandler.Authorize)
+	r.With(middleware.IPRateLimit(60, time.Minute)).Get("/oauth/authorize", oauthHandler.Authorize)
 	r.With(middleware.IPRateLimit(60, time.Minute)).Post("/oauth/token", oauthHandler.Token)
 	r.With(middleware.IPRateLimit(20, time.Minute)).Post("/oauth/register", oauthHandler.Register)
 
@@ -391,7 +398,7 @@ func (s *Server) setupRoutes() {
 			protected.Route("/oauth/consent", oauthHandler.ConsentRoutes)
 
 			// Saved queries (community; parameterized run is Pro-gated inside Routes)
-			savedQueriesHandler := &handlers.SavedQueriesHandler{DB: db, Gateway: gw, Config: cfg}
+			savedQueriesHandler := &handlers.SavedQueriesHandler{DB: db, Gateway: gw, Config: cfg, Guardrails: s.guardrails}
 			protected.Route("/saved-queries", savedQueriesHandler.Routes)
 
 			// Query history (community)
@@ -419,7 +426,7 @@ func (s *Server) setupRoutes() {
 			protected.Get("/ingest/info", ingestHandler.Info)
 
 			// Models (dbt-like SQL transformations)
-			modelsHandler := &handlers.ModelsHandler{DB: db, Gateway: gw, Config: cfg, Runner: s.modelRunner}
+			modelsHandler := &handlers.ModelsHandler{DB: db, Gateway: gw, Config: cfg, Runner: s.modelRunner, Guardrails: s.guardrails}
 			protected.Mount("/models", modelsHandler.Routes())
 
 			// Brain AI assistant
@@ -460,7 +467,7 @@ func (s *Server) setupRoutes() {
 				pro.Use(middleware.RequirePro(cfg))
 
 				// Scheduled jobs
-				schedulesHandler := &handlers.SchedulesHandler{DB: db, Gateway: gw, Config: cfg}
+				schedulesHandler := &handlers.SchedulesHandler{DB: db, Gateway: gw, Config: cfg, Guardrails: s.guardrails}
 				pro.Route("/schedules", schedulesHandler.Routes)
 
 				// Governance

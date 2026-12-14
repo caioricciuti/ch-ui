@@ -27,6 +27,8 @@ export interface ToolCall {
   status: 'pending_approval' | 'pending' | 'running' | 'success' | 'error' | 'declined'
   result?: Record<string, unknown> | string
   approvalId?: string
+  /** What a delete removes, named by the server rather than the model. */
+  target?: string
 }
 
 /** Tokens one assistant message (all its provider calls) or request used. */

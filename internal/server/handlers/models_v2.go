@@ -129,6 +129,9 @@ func (h *ModelsHandler) Preview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sql := models.PreviewSQL(resolved, previewRowLimit)
+	if !enforceGuardrails(w, r, h.Guardrails, h.Config, sql) {
+		return
+	}
 	res, err := h.Gateway.ExecuteQueryWithSettingsCtx(r.Context(), session.ConnectionID, sql, session.ClickhouseUser, password, map[string]string{
 		"readonly":                                "1",
 		"max_execution_time":                      "30",

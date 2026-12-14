@@ -11,6 +11,7 @@ import (
 
 	"github.com/caioricciuti/ch-ui/internal/config"
 	"github.com/caioricciuti/ch-ui/internal/database"
+	"github.com/caioricciuti/ch-ui/internal/governance"
 	"github.com/caioricciuti/ch-ui/internal/server/middleware"
 	"github.com/caioricciuti/ch-ui/internal/tunnel"
 )
@@ -20,6 +21,8 @@ type SavedQueriesHandler struct {
 	DB      *database.DB
 	Gateway *tunnel.Gateway
 	Config  *config.Config
+	// Guardrails are the governance policies; nil without Pro.
+	Guardrails *governance.GuardrailService
 }
 
 // Routes registers saved query routes on the given router.

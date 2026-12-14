@@ -47,7 +47,7 @@ curl -X POST http://your-ch-ui:3488/api/pipelines/webhook/{pipeline-id} \
 
 Send the token in the `Authorization` header. A `?token={token}` query parameter is still accepted so existing senders keep working, but avoid it: query strings end up in reverse proxy and access logs, which leaks the token to anyone who can read them.
 
-Accepted formats: a JSON object (pretty-printed is fine), a JSON array of objects, or newline-delimited JSON (NDJSON, one object per line). The whole body is tried as JSON first, then as NDJSON. A body is at most 10 MB (`413` above).
+Accepted formats: a JSON object (pretty-printed is fine), a JSON array of objects, or newline-delimited JSON (NDJSON, one object per line). The whole body is tried as JSON first, then as NDJSON. A body is at most 10 MB (`413` above) and 100,000 records; split larger batches.
 
 A request is accepted whole or not at all, and a `200` means it is on disk: the webhook writes every request to the [ingest spool](/docs/ingest#durability) before it answers, and the pipeline writes the spool to ClickHouse. A ClickHouse outage or a CH-UI restart loses nothing that was acknowledged; the records wait in the spool and are written when the pipeline runs again, with a deduplication token that stays the same across retries. When the spool is full, or CH-UI is shutting down, the webhook answers `503 Service Unavailable` with `Retry-After`; retry the same request.
 
@@ -116,7 +116,17 @@ The pipeline passes the watermark of the last **written** batch as `$1` on each 
 
 The watermark is saved after every written batch (see [Positions and reset](#positions-and-reset)), so a restart continues after the last written row instead of reading from the start. Without a watermark column every poll reads the whole query result again and nothing is saved.
 
-**SQLite is admin-only.** A SQLite source reads a file on the CH-UI server, so only admins can save or start a pipeline that uses one, and paths inside CH-UI's own data directory (its database, keys and backups) are refused.
+**SQLite is admin-only.** A SQLite source reads a file on the CH-UI server, so only admins can save or start a pipeline that uses one, and paths inside CH-UI's own data directory (its database, keys and backups) are refused. The same rule applies in the editor, the API, Brain and MCP (MCP keys cannot use SQLite sources at all). The file is opened read-only and `ATTACH` is refused.
+
+**What a source can reach.** Connection strings are limited so they cannot read the CH-UI server itself:
+
+- MySQL and PostgreSQL connect over TCP only, not through a Unix socket.
+- MySQL's `LOAD DATA LOCAL INFILE` is always off, whatever the connection string says.
+- PostgreSQL connection strings cannot use `passfile` or `service`; put the password in the string.
+- Only admins can save a PostgreSQL connection string with `sslcert`, `sslkey` or `sslrootcert`, because these name files on the server. `sslinline=true` (the certificate in the string itself) and `sslrootcert=system` are open to everyone, and saved pipelines keep working.
+- Database, Kafka and S3 sources refuse link-local, cloud metadata and multicast addresses. Private and loopback addresses work.
+
+If you change the server a source points at, enter its password or secret key again. The stored one is only sent to the server it was saved for.
 
 ### S3
 

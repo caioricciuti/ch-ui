@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -21,6 +22,10 @@ import (
 //
 // created_by is always "mcp:<key name>" so the provenance is visible in the
 // UI, and every create lands in the audit log like its HTTP counterpart.
+
+// localEngineRe matches the engines that store their own rows. Others, like
+// Distributed, Merge, Buffer or MySQL, read or write somewhere else.
+var localEngineRe = regexp.MustCompile(`^(?:(?:Replicated|Shared)?(?:Replacing|Summing|Aggregating|Collapsing|VersionedCollapsing|Coalescing|Graphite)?MergeTree|Log|TinyLog|StripeLog|Memory)\s*(?:\([^()]*\))?$`)
 
 // mcpAuthor is the created_by/provenance marker for MCP-created entities.
 func mcpAuthor(ak *authedKey) string { return "mcp:" + ak.key.Name }
@@ -229,6 +234,14 @@ func registerWriteTools(srv *mcp.Server, deps Deps, ak *authedKey) {
 				orderBy = "tuple()"
 			}
 		}
+		draft := database.Model{Materialization: mat, TableEngine: engine, OrderBy: orderBy}
+		if err := models.NormalizeModel(&draft); err != nil {
+			return errResult("%v", err), nil, nil
+		}
+		engine, orderBy = draft.TableEngine, draft.OrderBy
+		if allowedDBs(ak.key) != nil && mat == "table" && !localEngineRe.MatchString(engine) {
+			return errResult("keys limited to some databases can only use MergeTree family, Log and Memory engines"), nil, nil
+		}
 		if res := confirmWrite(deps, ak, req, fmt.Sprintf("Create draft model %q (%s in %s) in CH-UI?", name, mat, targetDB)); res != nil {
 			return res, nil, nil
 		}
@@ -269,6 +282,14 @@ func registerWriteTools(srv *mcp.Server, deps Deps, ak *authedKey) {
 				return errResult("source_ingest: %v", err), nil, nil
 			}
 		}
+		// SQLite sources read files on the CH-UI server: admins set those up
+		// in the UI.
+		if pipelines.IsSQLiteSource(args.SourceType, args.SourceConfig) {
+			return errResult("a SQLite source reads a file on the CH-UI server; only an admin can set one up, from the Pipelines page"), nil, nil
+		}
+		if pipelines.ReadsCertificateFiles(args.SourceType, args.SourceConfig) {
+			return errResult("%v", pipelines.ErrCertificateAdminOnly), nil, nil
+		}
 		targetDB := strings.TrimSpace(args.TargetDatabase)
 		targetTable := strings.TrimSpace(args.TargetTable)
 		if targetDB == "" || targetTable == "" {
@@ -281,15 +302,20 @@ func registerWriteTools(srv *mcp.Server, deps Deps, ak *authedKey) {
 			return res, nil, nil
 		}
 
+		// A webhook without a token takes rows from anyone who has its URL.
+		if args.SourceType == "source_webhook" {
+			pipelines.RequireWebhookToken(&args.SourceConfig)
+		}
+		sourceCfg, err := pipelines.EncryptConfigSecrets(args.SourceConfig, nil, deps.Config.AppSecretKey)
+		if err != nil {
+			return errResult("failed to encrypt the source secrets: %v", err), nil, nil
+		}
+
 		pipelineID, err := deps.DB.CreatePipeline(name, strings.TrimSpace(args.Description), ak.key.ConnectionID, mcpAuthor(ak))
 		if err != nil {
 			return errResult("failed to create pipeline: %v", err), nil, nil
 		}
 
-		sourceCfg := args.SourceConfig
-		if sourceCfg == nil {
-			sourceCfg = map[string]any{}
-		}
 		sourceJSON, _ := json.Marshal(sourceCfg)
 		sinkJSON, _ := json.Marshal(map[string]any{"database": targetDB, "table": targetTable})
 

@@ -1378,6 +1378,12 @@ Formatting:
 	if err := db.migrateAgentEndpoint(); err != nil {
 		return err
 	}
+	if err := db.migrateSessionTokenHash(); err != nil {
+		return err
+	}
+	if err := db.migrateBrainPipelineSecrets(); err != nil {
+		return err
+	}
 	slog.Info("Database migrations completed", "schema_version", schemaVersion)
 	return nil
 }

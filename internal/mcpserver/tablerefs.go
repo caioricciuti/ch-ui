@@ -184,6 +184,51 @@ var harmlessSystemTables = map[string]bool{
 // which the lexical analysis cannot resolve.
 var dataByNameFuncRe = regexp.MustCompile(`(?i)^(dict\w*|joinget\w*|hascolumnintable|getsubcolumn)$`)
 
+// inFuncRe matches the function forms of the IN operator, whose second
+// argument may name a table: in(x, db.t), globalNotIn(x, db.t).
+var inFuncRe = regexp.MustCompile(`(?i)^(global)?(not)?(null)?in(ignoreset)?$`)
+
+// wantsExpr are the words after which an expression or a name follows, so
+// the next word is an identifier even when it is spelled like a keyword.
+var wantsExpr = map[string]bool{
+	"ON": true, "USING": true, "AND": true, "OR": true, "NOT": true, "XOR": true,
+	"IN": true, "LIKE": true, "ILIKE": true, "REGEXP": true, "BETWEEN": true, "IS": true,
+	"AS": true, "THEN": true, "ELSE": true, "WHEN": true, "CASE": true, "DIV": true,
+	"MOD": true, "DISTINCT": true, "ALL": true, "ANY": true, "TIES": true, "GLOBAL": true,
+	"SELECT": true, "WHERE": true, "PREWHERE": true, "HAVING": true, "QUALIFY": true,
+	"BY": true, "LIMIT": true, "OFFSET": true, "FROM": true, "JOIN": true, "WITH": true,
+	"INTERVAL": true, "ARRAY": true, "RECURSIVE": true, "OVER": true, "ESCAPE": true,
+	"COLLATE": true, "EXISTS": true,
+}
+
+// endsExpr reports whether t can be the last token of an expression or a
+// table name. A keyword can only follow such a token; after anything else the
+// word is a name, and treating it as a keyword would misread the statement.
+func (t token) endsExpr() bool {
+	switch t.kind {
+	case tkIdent, tkString, tkNumber:
+		return true
+	case tkWord:
+		return !wantsExpr[strings.ToUpper(t.text)]
+	}
+	return t.punct(")") || t.punct("]") || t.punct("}")
+}
+
+// tableSuffix are words that can follow a table alias. A clause keyword
+// before one of them is that alias, not a clause.
+var tableSuffix = map[string]bool{
+	"FINAL": true, "SAMPLE": true, "ON": true, "USING": true, "AS": true,
+}
+
+// steers reports whether the walk below acts on the word w.
+func steers(w string) bool {
+	switch w = strings.ToUpper(w); w {
+	case "AS", "WITH", "FROM", "ARRAY", "JOIN", "IN", "ON", "USING", "OFFSET", "UNION", "INTERSECT", "EXCEPT":
+		return true
+	}
+	return clauseWords[w]
+}
+
 // fromSyntaxFuncs take FROM as argument syntax, not as a table position:
 // extract(YEAR FROM ts), substring(s FROM 1 FOR 2), trim(BOTH ' ' FROM s).
 // FROM is not an operator, so skipping it can never hide a table; IN is an
@@ -204,6 +249,14 @@ type scope struct {
 	parent *scope
 	clause string          // last clause keyword seen at this level
 	ctes   map[string]bool // WITH name AS (subquery) defined at this level
+	// recursive is set inside WITH RECURSIVE.
+	recursive bool
+	// selected is set once this statement's SELECT was seen.
+	selected bool
+	// cte is the WITH name this level is the body of. It is registered when
+	// the body ends, because a CTE does not see itself: the same name inside
+	// the body is a real table.
+	cte string
 	// fn is the lower-cased function whose argument list this level is,
 	// when FROM or IN can be argument syntax there (fromSyntaxFuncs, and
 	// position); "" otherwise.
@@ -224,6 +277,13 @@ func (s *scope) argSyntax(kw string) bool {
 		return s.fn == "position" && !s.args
 	}
 	return false
+}
+
+func (s *scope) addCTE(name string) {
+	if s.ctes == nil {
+		s.ctes = map[string]bool{}
+	}
+	s.ctes[name] = true
 }
 
 func (s *scope) isCTE(name string) bool {
@@ -269,6 +329,66 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 		return token{kind: tkPunct}
 	}
 
+	// skipParens returns the index of the first token from i on that is not "(".
+	skipParens := func(i int) int {
+		for at(i).punct("(") {
+			i++
+		}
+		return i
+	}
+	queryAt := func(i int) bool {
+		return at(i).is("SELECT") || at(i).is("WITH") || at(i).is("FROM")
+	}
+
+	// startsStatement reports whether a WITH at toks[i] can open a statement.
+	startsStatement := func(i int) bool {
+		p := at(i - 1)
+		if p.is("ALL") || p.is("DISTINCT") {
+			p = at(i - 2)
+		}
+		return i == 0 || p.punct("(") || p.is("UNION") || p.is("EXCEPT") || p.is("INTERSECT")
+	}
+
+	// keywordHere refuses a word that is spelled like a clause keyword but
+	// may stand where a name does, inside a FROM list: reading it as the
+	// clause would end the list early and hide the tables after it.
+	keywordHere := func(i int, up string) error {
+		next := at(i + 1)
+		ok := at(i - 1).endsExpr()
+		switch up {
+		case "GROUP", "ORDER":
+			ok = ok && next.is("BY")
+		case "INTO":
+			ok = ok && next.is("OUTFILE")
+		case "FETCH":
+			ok = ok && (next.is("FIRST") || next.is("NEXT"))
+		case "WINDOW":
+			ok = ok && next.name() && at(i+2).is("AS")
+		case "SETTINGS":
+			ok = ok && next.name() && at(i+2).punct("=")
+		case "FORMAT":
+			end := i+2 >= len(toks) || at(i+2).punct(")") || at(i+2).punct(";") || at(i+2).is("SETTINGS")
+			ok = ok && next.name() && end
+		case "INTERPOLATE":
+			ok = false // only valid after ORDER BY
+		case "UNION", "INTERSECT":
+			ok = ok && (next.is("ALL") || next.is("DISTINCT") || next.punct("(") || queryAt(i+1))
+		case "WITH":
+			ok = ok && (next.is("TOTALS") || next.is("ROLLUP") || next.is("CUBE"))
+		default: // WHERE, PREWHERE, HAVING, QUALIFY, LIMIT, SELECT
+			switch {
+			case next.kind == tkWord:
+				ok = ok && !tableSuffix[strings.ToUpper(next.text)]
+			case next.kind == tkPunct:
+				ok = ok && (next.punct("(") || next.punct("[") || next.punct("{") || next.punct("-") || (up == "SELECT" && next.punct("*")))
+			}
+		}
+		if !ok {
+			return errUnclear{fmt.Sprintf("%q is used as a name inside FROM or JOIN; quote it with backticks", at(i).text)}
+		}
+		return nil
+	}
+
 	// partAt reads one name part at toks[i]: an identifier, or a
 	// {name:Identifier} placeholder resolved from params. It returns the
 	// text and how many tokens it spans (0 when toks[i] is neither).
@@ -295,6 +415,9 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 	tableAt := func(i int, inList bool) (int, error) {
 		t := at(i)
 		if t.punct("(") {
+			if !inList && !queryAt(skipParens(i)) {
+				return 0, errUnclear{"only a subquery can stand in parentheses after FROM or JOIN"}
+			}
 			return i - 1, nil // subquery or tuple: scanned as the walk continues
 		}
 		if t.name() && at(i+1).punct("(") {
@@ -350,6 +473,54 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 		return j - 1, nil
 	}
 
+	// inParens checks x IN (...) for names ClickHouse would read as a table:
+	// IN (t) and IN (db.t) mean the same as IN db.t, and in a list the second
+	// element could be the table of the function form in(x, db.t).
+	inParens := func(open int) error {
+		depth, first, start := 0, true, false
+		for j := open; j < len(toks); j++ {
+			switch {
+			case at(j).punct("("):
+				depth++
+				start = depth == 1 || start
+				continue
+			case at(j).punct(")"):
+				if depth--; depth == 0 {
+					return nil
+				}
+			case at(j).punct(",") && depth == 1:
+				start, first = true, false
+				continue
+			}
+			if !start {
+				continue
+			}
+			start = false
+			t := at(j)
+			param := t.punct("{") && at(j+3).is("Identifier")
+			if !param && (!t.name() || t.is("NULL") || t.is("TRUE") || t.is("FALSE")) {
+				continue
+			}
+			end := j + 1
+			if param {
+				end = j + 5
+			}
+			for at(end).punct(".") && at(end+1).name() {
+				end += 2
+			}
+			if !at(end).punct(")") && !at(end).punct(",") && !at(end).is("AS") {
+				continue // part of an expression or a subquery
+			}
+			if !first {
+				return errUnclear{"a name in an IN (...) list may read a table; use literals or a subquery"}
+			}
+			if _, err := tableAt(j, true); err != nil {
+				return err
+			}
+		}
+		return nil // unbalanced: the walk reports it
+	}
+
 	for i := 0; i < len(toks); i++ {
 		t := toks[i]
 		switch t.kind {
@@ -360,12 +531,21 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 				if p := strings.ToLower(at(i - 1).text); at(i-1).kind == tkWord && (fromSyntaxFuncs[p] || p == "position") {
 					fn = p
 				}
-				cur = &scope{parent: cur, fn: fn}
+				cte := ""
+				if cur.clause == "WITH" && at(i-1).is("AS") && at(i-2).name() && queryAt(skipParens(i)) &&
+					(at(i-3).is("WITH") || at(i-3).is("RECURSIVE") || at(i-3).punct(",")) {
+					cte = at(i - 2).text
+				}
+				cur = &scope{parent: cur, fn: fn, cte: cte}
 			case ")":
 				if cur.parent == nil {
 					return nil, errUnclear{"unbalanced parentheses"}
 				}
+				cte := cur.cte
 				cur = cur.parent
+				if cte != "" {
+					cur.addCTE(cte)
+				}
 			case ",":
 				cur.args = true
 				if cur.fn == "" && cur.inFromList() {
@@ -385,6 +565,16 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 		// Function calls that read a table or dictionary named in a string.
 		if at(i+1).punct("(") && dataByNameFuncRe.MatchString(t.text) {
 			return nil, errUnclear{fmt.Sprintf("%s() reads data by name and is not allowed for keys with a database allow-list", t.text)}
+		}
+		if at(i+1).punct("(") && !at(i-1).punct(".") && inFuncRe.MatchString(t.text) {
+			// x IN (...) and x GLOBAL NOT IN (...) are operators.
+			j := i - 1
+			for at(j).is("NOT") || at(j).is("GLOBAL") {
+				j--
+			}
+			if !t.is("IN") || !(at(j).endsExpr() || cur.argSyntax("IN")) {
+				return nil, errUnclear{fmt.Sprintf("%s() may read a table; write it as x IN (...)", t.text)}
+			}
 		}
 		if at(i - 1).punct(".") {
 			continue // the second half of a.b is never a keyword
@@ -418,31 +608,48 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 		case "AS":
 			next := at(i + 1)
 			if next.punct("(") {
-				// name AS (subquery) inside WITH defines a CTE.
-				if cur.clause == "WITH" && at(i-1).name() {
-					if cur.ctes == nil {
-						cur.ctes = map[string]bool{}
-					}
-					cur.ctes[at(i-1).text] = true
-				}
-				continue
+				continue // name AS (subquery): handled at the parenthesis
 			}
 			if next.name() {
+				if next.kind == tkWord && steers(next.text) && !at(i-1).endsExpr() {
+					return nil, errUnclear{`"as" may be used as a name; quote it with backticks`}
+				}
 				i++ // an alias, whatever word it is
 			}
 		case "WITH":
+			if cur.inFromList() {
+				if err := keywordHere(i, up); err != nil {
+					return nil, err
+				}
+			}
 			switch strings.ToUpper(at(i + 1).text) {
 			case "TOTALS", "FILL", "TIES", "ROLLUP", "CUBE":
 			default:
+				if !startsStatement(i) {
+					return nil, errUnclear{`"with" is used as a name; quote it with backticks`}
+				}
 				cur.clause = "WITH"
+				cur.recursive = at(i + 1).is("RECURSIVE")
 			}
 		case "FROM":
 			if cur.argSyntax("FROM") {
 				continue
 			}
 			// a IS [NOT] DISTINCT FROM b is a comparison.
-			if at(i-1).is("DISTINCT") && (at(i-2).is("IS") || (at(i-2).is("NOT") && at(i-3).is("IS"))) {
-				continue
+			// IS can also be a column with the alias "distinct", so an
+			// operand must stand before it. SELECT TOP 5 and
+			// SELECT DISTINCT ON (x) end like an operand but are not one.
+			if at(i - 1).is("DISTINCT") {
+				is := i - 2
+				if at(is).is("NOT") {
+					is--
+				}
+				if operand := at(is - 1); at(is).is("IS") && operand.endsExpr() {
+					if cur.clause == "SELECT" && (operand.kind == tkNumber || operand.punct(")")) {
+						return nil, errUnclear{"IS DISTINCT FROM is ambiguous here; put the comparison in parentheses or use <=>"}
+					}
+					continue
+				}
 			}
 			cur.clause = "FROM"
 			next, err := tableAt(i+1, false)
@@ -451,7 +658,7 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 			}
 			i = next
 		case "JOIN":
-			if at(i - 1).is("ARRAY") {
+			if at(i-1).is("ARRAY") && at(i-2).endsExpr() {
 				cur.clause = "ARRAY JOIN"
 				continue
 			}
@@ -464,6 +671,12 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 		case "IN":
 			if cur.argSyntax("IN") {
 				cur.args = true
+				continue
+			}
+			if at(i + 1).punct("(") {
+				if err := inParens(i + 1); err != nil {
+					return nil, err
+				}
 				continue
 			}
 			next, err := tableAt(i+1, true)
@@ -481,15 +694,38 @@ func referencedTables(sql string, params map[string]string) ([]tableRef, error) 
 				cur.clause = up
 			}
 		case "UNION", "INTERSECT":
-			cur.clause, cur.ctes = "", nil
+			if cur.clause == "WITH" {
+				return nil, errUnclear{fmt.Sprintf("%q is used as a name; quote it with backticks", t.text)}
+			}
+			if cur.inFromList() {
+				if err := keywordHere(i, up); err != nil {
+					return nil, err
+				}
+			}
+			cur.clause, cur.ctes, cur.selected = "", nil, false
+			// Only the branches after the first one see a recursive CTE.
+			if cur.cte != "" && cur.parent.recursive {
+				cur.parent.addCTE(cur.cte)
+			}
 		case "EXCEPT":
 			// set operator, not the * EXCEPT (col) column modifier
 			if n := at(i + 1); n.is("SELECT") || n.is("WITH") || n.is("ALL") || n.is("DISTINCT") || (n.punct("(") && (at(i+2).is("SELECT") || at(i+2).is("WITH") || at(i+2).punct("("))) {
-				cur.clause, cur.ctes = "", nil
+				cur.clause, cur.ctes, cur.selected = "", nil, false
 			}
 		default:
 			// format(...) is a function, FORMAT a clause.
 			if clauseWords[up] && !(up == "FORMAT" && at(i+1).punct("(")) {
+				if cur.clause == "WITH" && up != "SELECT" || up == "SELECT" && cur.selected {
+					return nil, errUnclear{fmt.Sprintf("%q is used as a name; quote it with backticks", t.text)}
+				}
+				if cur.inFromList() {
+					if err := keywordHere(i, up); err != nil {
+						return nil, err
+					}
+				}
+				if up == "SELECT" {
+					cur.selected = true
+				}
 				cur.clause = up
 			}
 		}

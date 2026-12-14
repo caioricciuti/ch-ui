@@ -159,6 +159,10 @@ func (db *DB) SetUserRole(roleKey, connectionID, role string) error {
 	return nil
 }
 
+// SettingAdminBootstrapReopened is set by reset-admin: the next ClickHouse
+// admin who signs in becomes the CH-UI admin, although setup is closed.
+const SettingAdminBootstrapReopened = "admin_bootstrap_reopened"
+
 // BootstrapFirstAdmin makes a ClickHouse user the CH-UI admin on a connection
 // if, and only if, nobody holds an admin override anywhere. The check and the
 // write are one statement, so two first logins cannot both win. The caller
@@ -415,6 +419,14 @@ func (db *DB) RevokeAllAdmins() ([]UserRole, error) {
 		return nil, fmt.Errorf("revoke admins: %w", err)
 	}
 	if _, err := tx.Exec("UPDATE sessions SET user_role = 'viewer' WHERE user_role = 'admin'"); err != nil {
+		return nil, fmt.Errorf("revoke admins: %w", err)
+	}
+	// Grants given to AI clients carry the role of the moment they were made.
+	if _, err := tx.Exec("UPDATE mcp_keys SET grant_role = 'viewer' WHERE grant_role = 'admin'"); err != nil {
+		return nil, fmt.Errorf("revoke admins: %w", err)
+	}
+	if _, err := tx.Exec(`INSERT INTO settings (key, value, updated_at) VALUES (?, '1', CURRENT_TIMESTAMP)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, SettingAdminBootstrapReopened); err != nil {
 		return nil, fmt.Errorf("revoke admins: %w", err)
 	}
 	if err := tx.Commit(); err != nil {

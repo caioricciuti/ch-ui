@@ -14,6 +14,7 @@ import (
 
 	"github.com/caioricciuti/ch-ui/internal/config"
 	"github.com/caioricciuti/ch-ui/internal/database"
+	"github.com/caioricciuti/ch-ui/internal/governance"
 	"github.com/caioricciuti/ch-ui/internal/models"
 	"github.com/caioricciuti/ch-ui/internal/server/middleware"
 	"github.com/caioricciuti/ch-ui/internal/tunnel"
@@ -25,6 +26,8 @@ type ModelsHandler struct {
 	Gateway *tunnel.Gateway
 	Config  *config.Config
 	Runner  *models.Runner
+	// Guardrails are the governance policies; nil without Pro.
+	Guardrails *governance.GuardrailService
 }
 
 // Routes returns a chi.Router with all model routes.

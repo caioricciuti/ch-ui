@@ -128,6 +128,14 @@ See [Monitoring & SIEM](/docs/monitoring) for setup.
 - ClickHouse credentials, AI API keys, the SSO service-account password and
   the generated passwords of per-person SSO users are encrypted at rest
   (AES-256-GCM) with `APP_SECRET_KEY` before being stored in SQLite.
+- Session tokens are stored as SHA-256 hashes, so a copy of the database
+  cannot be used to sign in.
+- CH-UI creates its data directory and database readable only by its own
+  user. At startup it removes access for other users from an existing
+  database file.
+- A stored secret is only sent to the server it was saved for. Changing the
+  address of a pipeline source, alert channel, AI provider or SSO issuer asks
+  for the secret again.
 - Source `APP_SECRET_KEY` from the environment or `server.yaml`; keep it out of
   the database directory and use a different key per environment. Rotate it
   with `APP_SECRET_KEY_PREVIOUS`, which re-encrypts every stored secret on

@@ -129,6 +129,9 @@ func (r *Runner) DropSpool(pipelineID string) error { return r.Hub().DropStream(
 // and after a graceful shutdown, which leaves their status untouched.
 func (r *Runner) Start() {
 	r.startAlerts()
+	if err := r.encryptStoredSecrets(); err != nil {
+		slog.Error("Failed to encrypt stored pipeline secrets", "error", err)
+	}
 	go func() {
 		pipelines, err := r.db.GetPipelinesByStatus("running")
 		if err != nil {
@@ -151,6 +154,37 @@ func (r *Runner) Start() {
 			slog.Info("Pipeline runner started", "resumed", resumed)
 		}
 	}()
+}
+
+// encryptStoredSecrets encrypts the secrets older versions stored as
+// plaintext (pipelines saved before encryption, or created through Brain or
+// MCP). It does nothing once every config is encrypted.
+func (r *Runner) encryptStoredSecrets() error {
+	if r.cfg == nil || r.cfg.AppSecretKey == "" {
+		return nil
+	}
+	configs, err := r.db.PipelineNodeConfigs()
+	if err != nil {
+		return err
+	}
+	for id, stored := range configs {
+		var cfg map[string]interface{}
+		if json.Unmarshal([]byte(stored), &cfg) != nil || !hasPlaintextSecret(cfg) {
+			continue
+		}
+		enc, err := EncryptConfigSecrets(cfg, cfg, r.cfg.AppSecretKey)
+		if err != nil {
+			return err
+		}
+		next, err := json.Marshal(enc)
+		if err != nil {
+			return err
+		}
+		if err := r.db.ReplacePipelineNodeConfig(id, stored, string(next)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 var errShuttingDown = errors.New("pipeline runner is shutting down")

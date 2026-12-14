@@ -7,6 +7,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"github.com/caioricciuti/ch-ui/internal/sqlredact"
 	"github.com/caioricciuti/ch-ui/internal/tunnel"
 	"regexp"
 	"strconv"
@@ -67,16 +68,14 @@ func isReadOnlyStatement(q string) bool {
 	return readOnlyRe.MatchString(head) && !intoOutfileRe.MatchString(q)
 }
 
-// credentialFuncRe flags table functions that can carry credentials in string
-// literals, mirroring the editor's history sanitizer.
-var credentialFuncRe = regexp.MustCompile(`(?i)\b(s3|s3Cluster|remote|remoteSecure|mysql|postgresql|mongodb|azureBlobStorage|deltaLake|iceberg|hudi|url|jdbc|odbc)\s*\(`)
-var stringLiteralRe = regexp.MustCompile(`'(?:[^'\\]|\\.)*'`)
-var identifiedByRe = regexp.MustCompile(`(?i)(IDENTIFIED\s+(?:WITH\s+\w+\s+)?BY\s+)('(?:[^'\\]|\\.)*'|\S+)`)
+var urlFuncRe = regexp.MustCompile(`(?i)\burl(?:Cluster)?\s*\(`)
 
+// sanitizeForHistory masks credentials like the editor's history does. AI
+// clients also put tokens in url() addresses, so those are masked whole.
 func sanitizeForHistory(q string) string {
-	s := identifiedByRe.ReplaceAllString(q, "${1}'[REDACTED]'")
-	if credentialFuncRe.MatchString(s) {
-		s = stringLiteralRe.ReplaceAllString(s, "'[REDACTED]'")
+	s := sqlredact.Mask(q)
+	if urlFuncRe.MatchString(s) {
+		s = sqlredact.MaskLiterals(s)
 	}
 	if len(s) > maxHistoryQueryLen {
 		s = s[:maxHistoryQueryLen]
@@ -575,6 +574,10 @@ func registerFreeTools(srv *mcp.Server, deps Deps, ak *authedKey) {
 			return errResult("omit the FORMAT clause"), nil, nil
 		}
 		if blocked := guardSQL(ctx, deps, ak, sql, nil); blocked != nil {
+			return blocked, nil, nil
+		}
+		// EXPLAIN runs scalar subqueries, so the policies apply as to a run.
+		if blocked := checkGuardrails(deps, ak, sql, "/mcp/explain_query"); blocked != nil {
 			return blocked, nil, nil
 		}
 		rows, err := runCH(ctx, deps, ak, "EXPLAIN indexes = 1\n"+sql+"\nFORMAT JSON", nil, metaTimeout)

@@ -305,7 +305,7 @@
           <FormField label="Client ID" for="sso-client_id" required controlWidth="full">
             <Input id="sso-client_id" autocomplete="off" placeholder="your-client-id" bind:value={ssoForm.client_id} />
           </FormField>
-          <FormField label="Client secret" for="sso-secret" controlWidth="full" hint={sso?.config.has_secret ? 'A secret is stored. Leave empty to keep it.' : 'Stored encrypted; never shown again.'}>
+          <FormField label="Client secret" for="sso-secret" controlWidth="full" hint={sso?.config.has_secret ? 'A secret is stored. Leave empty to keep it, unless the issuer changes.' : 'Stored encrypted; never shown again.'}>
             <Input id="sso-secret" type="password" autocomplete="new-password" placeholder={sso?.config.has_secret ? '••••••••' : 'client secret'} bind:value={ssoSecret} />
           </FormField>
         </div>

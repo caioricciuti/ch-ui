@@ -52,10 +52,16 @@ func (s *S3Source) client(cfg ConnectorConfig) (s3API, error) {
 	if err != nil {
 		return nil, err
 	}
+	transport, err := minio.DefaultTransport(useSSL)
+	if err != nil {
+		return nil, fmt.Errorf("create S3 client: %w", err)
+	}
+	transport.DialContext = sourceDialer{timeout: sourceDialTimeout}.DialContext
 	c, err := minio.New(endpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(stringField(cfg.Fields, "access_key", ""), stringField(cfg.Fields, "secret_key", ""), ""),
-		Secure: useSSL,
-		Region: stringField(cfg.Fields, "region", "us-east-1"),
+		Transport: transport,
+		Creds:     credentials.NewStaticV4(stringField(cfg.Fields, "access_key", ""), stringField(cfg.Fields, "secret_key", ""), ""),
+		Secure:    useSSL,
+		Region:    stringField(cfg.Fields, "region", "us-east-1"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create S3 client: %w", err)

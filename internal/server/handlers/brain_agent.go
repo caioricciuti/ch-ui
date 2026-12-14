@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -262,7 +263,7 @@ func (h *BrainHandler) ApprovePendingAction(w http.ResponseWriter, r *http.Reque
 	}
 	id := chi.URLParam(r, "approvalID")
 	actor := middleware.Actor(session)
-	ok, err := h.DB.DecideBrainApprovalAs(id, "approved", actor)
+	ok, err := h.DB.DecideBrainApprovalAs(id, "approved", actor, session.ConnectionID)
 	if err != nil {
 		slog.Error("failed to mark approval decided", "approvalID", id, "error", err)
 		writeError(w, http.StatusInternalServerError, "Failed to record decision")
@@ -270,7 +271,8 @@ func (h *BrainHandler) ApprovePendingAction(w http.ResponseWriter, r *http.Reque
 	}
 	if !ok {
 		existing, _ := h.DB.GetBrainApprovalByID(id)
-		if existing == nil || existing.RequestedBy == nil || *existing.RequestedBy != actor {
+		// Still pending means the chat is on another connection.
+		if existing == nil || existing.RequestedBy == nil || *existing.RequestedBy != actor || existing.Status == "pending" {
 			slog.Warn("approval not found in DB", "approvalID", id)
 			writeError(w, http.StatusNotFound, "Approval not found")
 		} else {
@@ -293,7 +295,7 @@ func (h *BrainHandler) DeclinePendingAction(w http.ResponseWriter, r *http.Reque
 	}
 	id := chi.URLParam(r, "approvalID")
 	actor := middleware.Actor(session)
-	ok, err := h.DB.DecideBrainApprovalAs(id, "declined", actor)
+	ok, err := h.DB.DecideBrainApprovalAs(id, "declined", actor, session.ConnectionID)
 	if err != nil {
 		slog.Error("failed to mark approval declined", "approvalID", id, "error", err)
 		writeError(w, http.StatusInternalServerError, "Failed to record decision")
@@ -301,7 +303,8 @@ func (h *BrainHandler) DeclinePendingAction(w http.ResponseWriter, r *http.Reque
 	}
 	if !ok {
 		existing, _ := h.DB.GetBrainApprovalByID(id)
-		if existing == nil || existing.RequestedBy == nil || *existing.RequestedBy != actor {
+		// Still pending means the chat is on another connection.
+		if existing == nil || existing.RequestedBy == nil || *existing.RequestedBy != actor || existing.Status == "pending" {
 			slog.Warn("approval not found in DB", "approvalID", id)
 			writeError(w, http.StatusNotFound, "Approval not found")
 		} else {
@@ -405,6 +408,8 @@ func (h *BrainHandler) streamMessagePro(r *http.Request, stream *sseStream, t br
 		MessageID:    assistantMessageID,
 		DB:           h.DB,
 		Gateway:      h.Gateway,
+		SecretKey:    h.Config.AppSecretKey,
+		DataDir:      filepath.Dir(h.Config.DatabasePath),
 	}
 	if h.ModelRunner != nil {
 		runner := h.ModelRunner
@@ -422,6 +427,7 @@ func (h *BrainHandler) streamMessagePro(r *http.Request, stream *sseStream, t br
 		tctx.StartPipeline = func(pipelineID string) error {
 			return runner.StartPipeline(pipelineID)
 		}
+		tctx.DropSpool = runner.DropSpool
 	}
 	toolDefs := registry.DefinitionsFor(canWrite)
 
@@ -513,6 +519,7 @@ func (h *BrainHandler) streamMessagePro(r *http.Request, stream *sseStream, t br
 			if !json.Valid(argsRaw) {
 				argsRaw = json.RawMessage("{}")
 			}
+			storedArgs := tools.StorableArgs(tc.Function.Name, tc.Function.Arguments)
 			toolDef, knownTool := registry.Get(tc.Function.Name)
 			pendingRowID := ""
 
@@ -521,7 +528,7 @@ func (h *BrainHandler) streamMessagePro(r *http.Request, stream *sseStream, t br
 				// approval card is shown.
 				if !canWrite {
 					msg := tools.ErrWriteForbidden.Error()
-					if _, err := h.DB.CreateBrainToolCall(chatID, assistantMessageID, tc.Function.Name, tc.Function.Arguments, string(errorJSON(msg)), "error", msg); err != nil {
+					if _, err := h.DB.CreateBrainToolCall(chatID, assistantMessageID, tc.Function.Name, storedArgs, string(errorJSON(msg)), "error", msg); err != nil {
 						slog.Error("failed to persist refused tool call", "tool", tc.Function.Name, "error", err)
 					}
 					toolResult(tc, "error", errorJSON(msg))
@@ -530,14 +537,14 @@ func (h *BrainHandler) streamMessagePro(r *http.Request, stream *sseStream, t br
 
 				approvalID := uuid.NewString()
 				ch := h.registerApproval(approvalID)
-				rowID, err := h.DB.CreateBrainToolCall(chatID, assistantMessageID, tc.Function.Name, tc.Function.Arguments, "", "pending_approval", "")
+				rowID, err := h.DB.CreateBrainToolCall(chatID, assistantMessageID, tc.Function.Name, storedArgs, "", "pending_approval", "")
 				if err != nil {
 					slog.Error("failed to persist tool call", "tool", tc.Function.Name, "error", err)
 				}
 				pendingRowID = rowID
 				// The gate fails closed: without a stored approval the
 				// tool does not run.
-				if err := h.DB.CreateBrainApproval(approvalID, chatID, assistantMessageID, tc.ID, tc.Function.Name, tc.Function.Arguments, middleware.Actor(session)); err != nil {
+				if err := h.DB.CreateBrainApproval(approvalID, chatID, assistantMessageID, tc.ID, tc.Function.Name, storedArgs, middleware.Actor(session)); err != nil {
 					slog.Error("failed to create brain approval, not running the tool", "approvalID", approvalID, "error", err)
 					h.deregisterApproval(approvalID)
 					msg := "Could not record the approval request, so this action was not run. Tell the user and do not retry it in this turn."
@@ -552,6 +559,7 @@ func (h *BrainHandler) streamMessagePro(r *http.Request, stream *sseStream, t br
 					"approvalId": approvalID,
 					"tool":       tc.Function.Name,
 					"args":       argsRaw,
+					"target":     tools.DeleteTarget(tctx, tc.Function.Name, argsRaw),
 					"messageId":  assistantMessageID,
 				})
 
@@ -603,7 +611,7 @@ func (h *BrainHandler) streamMessagePro(r *http.Request, stream *sseStream, t br
 			}
 			if pendingRowID != "" {
 				h.updateBrainToolCall(pendingRowID, string(resultJSON), status, errText)
-			} else if _, err := h.DB.CreateBrainToolCall(chatID, assistantMessageID, tc.Function.Name, tc.Function.Arguments, string(resultJSON), status, errText); err != nil {
+			} else if _, err := h.DB.CreateBrainToolCall(chatID, assistantMessageID, tc.Function.Name, storedArgs, string(resultJSON), status, errText); err != nil {
 				slog.Error("failed to persist tool call result", "tool", tc.Function.Name, "error", err)
 			}
 			toolResult(tc, status, resultJSON)

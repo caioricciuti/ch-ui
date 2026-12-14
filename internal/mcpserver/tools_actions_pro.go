@@ -100,6 +100,9 @@ func registerProActionTools(srv *mcp.Server, deps Deps, ak *authedKey) {
 			return errResult("the saved query of scheduled job %q no longer exists", match[0].Name), nil, nil
 		}
 		s := match[0]
+		if res := checkGuardrails(deps, ak, query.Query, "mcp/run_schedule_now"); res != nil {
+			return res, nil, nil
+		}
 		msg := fmt.Sprintf("Run scheduled job %q now in ClickHouse as user %q? It executes saved query %q.", s.Name, ak.key.CHUser, query.Name)
 		if res := confirmWrite(deps, ak, req, msg); res != nil {
 			return res, nil, nil

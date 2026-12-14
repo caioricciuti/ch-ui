@@ -58,6 +58,10 @@ func (h *SavedQueriesHandler) Run(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !enforceGuardrails(w, r, h.Guardrails, h.Config, query) {
+		return
+	}
+
 	// Merge stored defaults with request-supplied params (request wins).
 	merged := parseStoredParams(sq.Parameters)
 	for k, v := range body.Params {

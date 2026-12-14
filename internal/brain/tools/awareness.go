@@ -162,6 +162,9 @@ var listPipelines = Tool{
 		}
 		out := make([]map[string]any, 0, len(ps))
 		for _, p := range ps {
+			if p.ConnectionID != tctx.ConnectionID {
+				continue
+			}
 			row := map[string]any{
 				"id":         p.ID,
 				"name":       p.Name,

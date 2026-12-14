@@ -86,7 +86,8 @@ sheet (`GET`/`PUT /api/admin/sso`):
 
 - Settings are stored in the CH-UI database, with the client secret encrypted
   with `APP_SECRET_KEY`. The secret is never returned by the API, only a
-  `has_secret` flag; leaving the field blank on save keeps the stored one.
+  `has_secret` flag; leaving the field blank on save keeps the stored one, unless the issuer
+  URL changes: then enter it again.
 - Saves apply immediately: the OIDC provider is re-initialized in place, no
   server restart needed. If discovery fails, the config is saved and the
   response carries a `reload_error` so you can fix and retry.

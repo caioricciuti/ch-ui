@@ -51,6 +51,8 @@ func (h *GovernanceHandler) ListAlertChannels(w http.ResponseWriter, r *http.Req
 		HasSecret bool                   `json:"has_secret"`
 	}
 
+	session := middleware.GetSession(r)
+	admin := session != nil && session.UserRole == "admin"
 	out := make([]responseItem, 0, len(channels))
 	for _, channel := range channels {
 		decrypted, err := crypto.Decrypt(channel.ConfigEncrypted, h.Config.AppSecretKey)
@@ -64,6 +66,11 @@ func (h *GovernanceHandler) ListAlertChannels(w http.ResponseWriter, r *http.Req
 			continue
 		}
 		sanitized, hasSecret := sanitizeChannelConfig(channel.ChannelType, cfg)
+		if !admin {
+			// Slack and Teams URLs are credentials, and the rest of the
+			// config is only needed to edit the channel.
+			sanitized = map[string]interface{}{}
+		}
 		out = append(out, responseItem{
 			AlertChannel: channel,
 			Config:       sanitized,
@@ -199,7 +206,10 @@ func (h *GovernanceHandler) UpdateAlertChannel(w http.ResponseWriter, r *http.Re
 	if body.Config != nil {
 		if channelType == channel.ChannelType {
 			if stored, err := decryptChannelConfig(channel.ConfigEncrypted, h.Config.AppSecretKey); err == nil {
-				keepStoredSecrets(channelType, body.Config, stored)
+				if !keepStoredSecrets(channelType, body.Config, stored) {
+					writeError(w, http.StatusBadRequest, "The server address changed. Enter the password or secret again")
+					return
+				}
 			}
 		}
 		if err := validateChannelConfig(channelType, body.Config, true); err != nil {
@@ -734,8 +744,16 @@ func channelSecretKeys(channelType string) []string {
 
 // keepStoredSecrets copies stored secrets into an edited config when the
 // edit leaves them out or empty (the UI never receives them, so it cannot
-// send them back). An explicit JSON null clears the secret.
-func keepStoredSecrets(channelType string, next, stored map[string]interface{}) {
+// send them back). An explicit JSON null clears the secret. It returns false
+// when the edit points a kept secret at another server.
+func keepStoredSecrets(channelType string, next, stored map[string]interface{}) bool {
+	sameServer := true
+	for _, key := range []string{"host", "port", alerts.WebhookCfgURL} {
+		v, sent := next[key]
+		if sent && strings.TrimSpace(fmt.Sprint(v)) != strings.TrimSpace(fmt.Sprint(stored[key])) {
+			sameServer = false
+		}
+	}
 	for _, key := range channelSecretKeys(channelType) {
 		v, present := next[key]
 		if present && v == nil {
@@ -745,10 +763,14 @@ func keepStoredSecrets(channelType string, next, stored map[string]interface{}) 
 		if present && strings.TrimSpace(fmt.Sprintf("%v", v)) != "" {
 			continue
 		}
-		if old, ok := stored[key]; ok && old != nil {
+		if old, ok := stored[key]; ok && old != nil && fmt.Sprint(old) != "" {
+			if !sameServer {
+				return false
+			}
 			next[key] = old
 		}
 	}
+	return true
 }
 
 func decryptChannelConfig(encrypted, secret string) (map[string]interface{}, error) {

@@ -4,19 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	_ "github.com/go-sql-driver/mysql"
-	_ "github.com/lib/pq"
-	_ "modernc.org/sqlite"
 )
 
 // DatabaseSource polls a PostgreSQL, MySQL or SQLite database for new rows.
@@ -57,55 +50,6 @@ func IsSQLiteSource(nodeType string, fields map[string]interface{}) bool {
 	return nodeType == "source_database" && dbTypeOf(fields) == "sqlite"
 }
 
-// CheckSQLitePath refuses a SQLite connection string that points inside
-// CH-UI's own data directory (its database, keys and backups live there).
-func CheckSQLitePath(connStr, dataDir string) error {
-	p := strings.TrimSpace(connStr)
-	p = strings.TrimPrefix(p, "file:")
-	if i := strings.IndexByte(p, '?'); i >= 0 {
-		p = p[:i]
-	}
-	if p == "" || p == ":memory:" {
-		return nil
-	}
-	if dataDir == "" {
-		return nil
-	}
-	target, err := canonicalPath(p)
-	if err != nil {
-		return fmt.Errorf("sqlite path: %w", err)
-	}
-	dir, err := canonicalPath(dataDir)
-	if err != nil {
-		return fmt.Errorf("data directory: %w", err)
-	}
-	if target == dir || strings.HasPrefix(target, dir+string(filepath.Separator)) {
-		return errors.New("a SQLite source cannot read files inside CH-UI's data directory")
-	}
-	return nil
-}
-
-// canonicalPath returns an absolute path with symlinks resolved as far as the
-// path exists.
-func canonicalPath(p string) (string, error) {
-	abs, err := filepath.Abs(p)
-	if err != nil {
-		return "", err
-	}
-	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
-		return resolved, nil
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return "", err
-	}
-	// Resolve the existing parent so a not-yet-existing file under a
-	// symlinked directory is still compared correctly.
-	parent, err := filepath.EvalSymlinks(filepath.Dir(abs))
-	if err != nil {
-		return abs, nil
-	}
-	return filepath.Join(parent, filepath.Base(abs)), nil
-}
-
 // Start polls the source database and sends batches to the output channel.
 // With a watermark column, the watermark advances only when the runner acks
 // a batch (after it is written), and each poll waits for its batches to be
@@ -119,7 +63,7 @@ func (d *DatabaseSource) Start(ctx context.Context, cfg ConnectorConfig, out cha
 	batchSize := max(intField(cfg.Fields, "batch_size", 1000), 1)
 	pipelineID := stringField(cfg.Fields, "pipeline_id", "")
 
-	db, err := sql.Open(dbType, connStr)
+	db, err := openSourceDB(dbType, connStr)
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
 	}
@@ -375,7 +319,7 @@ func (d *DatabaseSource) Sample(ctx context.Context, cfg ConnectorConfig, limit 
 	query := strings.TrimRight(strings.TrimSpace(stringField(cfg.Fields, "query", "")), "; \n\t")
 	watermarkCol := stringField(cfg.Fields, "watermark_column", "")
 
-	db, err := sql.Open(dbType, stringField(cfg.Fields, "connection_string", ""))
+	db, err := openSourceDB(dbType, stringField(cfg.Fields, "connection_string", ""))
 	if err != nil {
 		return SampleResult{}, fmt.Errorf("open database: %w", err)
 	}

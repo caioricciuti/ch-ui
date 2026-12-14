@@ -325,10 +325,17 @@ func (rv *Receiver) esDecode(in *admitted, pathIndex string) (*bulkResult, error
 	m := newDocMapper(rv.Limits, in.now)
 	events := in.ep.Signal == pipelines.SignalEvents
 	res := &bulkResult{block: make([]byte, 0, len(in.body)*2)}
-	lines := bytes.Split(in.body, []byte{'\n'})
+	// Lines are cut off one at a time: splitting the body first would hold a
+	// slice per line before the record limit can stop it.
+	rest, more := in.body, true
+	nextLine := func() []byte {
+		var line []byte
+		line, rest, more = bytes.Cut(rest, []byte{'\n'})
+		return bytes.TrimSpace(line)
+	}
 	seq := 0
-	for i := 0; i < len(lines); i++ {
-		line := bytes.TrimSpace(lines[i])
+	for i := 0; more; i++ {
+		line := nextLine()
 		if len(line) == 0 {
 			continue
 		}
@@ -360,10 +367,10 @@ func (rv *Receiver) esDecode(in *admitted, pathIndex string) (*bulkResult, error
 			continue
 		}
 		var doc []byte
-		hasDoc := i+1 < len(lines)
+		hasDoc := more
 		if hasDoc {
 			i++
-			doc = bytes.TrimSpace(lines[i])
+			doc = nextLine()
 		}
 		switch {
 		case action == "update":

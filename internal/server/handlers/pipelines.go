@@ -315,7 +315,15 @@ func (h *PipelinesHandler) SaveGraph(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		if pipelines.ReadsCertificateFiles(n.NodeType, n.Config) && (session == nil || session.UserRole != "admin") {
+			writeError(w, http.StatusForbidden, pipelines.ErrCertificateAdminOnly.Error())
+			return
+		}
 		cfg, err := pipelines.EncryptConfigSecrets(n.Config, prev[n.ID], h.secretKey())
+		if errors.Is(err, pipelines.ErrSecretRetargeted) || errors.Is(err, pipelines.ErrEncryptedInput) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
 		if err != nil {
 			slog.Error("Failed to encrypt pipeline secrets", "error", err, "pipeline", id)
 			writeError(w, http.StatusInternalServerError, "Failed to save pipeline graph")

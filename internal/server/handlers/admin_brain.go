@@ -331,6 +331,15 @@ func (h *AdminHandler) UpdateBrainProvider(w http.ResponseWriter, r *http.Reques
 		isDefault = *body.IsDefault
 	}
 
+	oldURL := ""
+	if existing.BaseURL != nil {
+		oldURL = *existing.BaseURL
+	}
+	if existing.HasAPIKey && body.APIKey == nil && (kind != existing.Kind || strings.TrimRight(baseURL, "/") != strings.TrimRight(oldURL, "/")) {
+		writeError(w, http.StatusBadRequest, "The provider address changed. Enter the API key again: the stored key is only sent where it was set up for")
+		return
+	}
+
 	updateAPIKey := false
 	var encryptedKey *string
 	if body.APIKey != nil {

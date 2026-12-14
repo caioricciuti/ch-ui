@@ -88,6 +88,8 @@ func kafkaConfig(cfg ConnectorConfig) *sarama.Config {
 	config.Consumer.Group.Rebalance.GroupStrategies = []sarama.BalanceStrategy{sarama.NewBalanceStrategyRoundRobin()}
 	config.Consumer.Offsets.Initial = sarama.OffsetNewest
 	config.Version = sarama.V2_6_0_0
+	config.Net.Proxy.Enable = true
+	config.Net.Proxy.Dialer = sourceDialer{timeout: config.Net.DialTimeout}
 
 	// SASL configuration
 	saslMechanism := stringField(cfg.Fields, "sasl_mechanism", "")

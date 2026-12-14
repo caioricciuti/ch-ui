@@ -19,6 +19,7 @@ import (
 	"github.com/caioricciuti/ch-ui/internal/governance"
 	"github.com/caioricciuti/ch-ui/internal/safe"
 	"github.com/caioricciuti/ch-ui/internal/server/middleware"
+	"github.com/caioricciuti/ch-ui/internal/sqlredact"
 	"github.com/caioricciuti/ch-ui/internal/tunnel"
 	"github.com/go-chi/chi/v5"
 )
@@ -215,24 +216,8 @@ const (
 	maxHistoryErrorLen = 4 * 1024
 )
 
-var (
-	// CREATE/ALTER USER ... IDENTIFIED [WITH method] BY '<password>'
-	redactIdentifiedRe = regexp.MustCompile(`(?i)(IDENTIFIED(?:\s+WITH\s+\w+)?\s+BY\s+)('(?:[^'\\]|\\.)*')`)
-	// Table functions that take credentials as string arguments.
-	credentialFnRe  = regexp.MustCompile(`(?i)\b(s3|s3Cluster|gcs|azureBlobStorage|deltaLake|iceberg|hudi|mysql|postgresql|mongodb|redis|odbc|jdbc|remote|remoteSecure)\s*\(`)
-	stringLiteralRe = regexp.MustCompile(`'(?:[^'\\]|\\.)*'`)
-)
-
-// sanitizeQueryForHistory masks credentials before SQL is persisted at rest:
-// IDENTIFIED BY passwords always, and every string literal when the query
-// uses a table function that takes credentials as arguments.
-func sanitizeQueryForHistory(q string) string {
-	q = redactIdentifiedRe.ReplaceAllString(q, "$1'[REDACTED]'")
-	if credentialFnRe.MatchString(q) {
-		q = stringLiteralRe.ReplaceAllString(q, "'[REDACTED]'")
-	}
-	return q
-}
+// sanitizeQueryForHistory masks credentials before SQL is persisted at rest.
+func sanitizeQueryForHistory(q string) string { return sqlredact.Mask(q) }
 
 // auditQueryPreview redacts before truncation so credentials crossing the
 // preview boundary cannot escape redaction. All query audit paths use it.

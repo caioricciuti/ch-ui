@@ -215,6 +215,9 @@ func (h *AdminHandler) UpdateSSOSettings(w http.ResponseWriter, r *http.Request)
 			return
 		}
 		next.ClientSecretEnc = enc
+	} else if current.ClientSecretEnc != "" && next.IssuerURL != "" && strings.TrimRight(next.IssuerURL, "/") != strings.TrimRight(current.IssuerURL, "/") {
+		writeError(w, http.StatusBadRequest, "The issuer changed. Enter the client secret again: the stored one is only sent to the issuer it was set up for")
+		return
 	}
 
 	if err := h.DB.SetSSOConfig(next); err != nil {

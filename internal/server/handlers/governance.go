@@ -41,8 +41,10 @@ func (h *GovernanceHandler) Routes() chi.Router {
 
 	// Overview & Sync
 	r.Get("/overview", h.GetOverview)
-	r.Post("/sync", h.TriggerSync)
-	r.Post("/sync/{type}", h.TriggerSingleSync)
+	// Admin only: a sync run by someone with fewer grants would mark what
+	// they cannot see as dropped.
+	r.With(middleware.RequireAdmin(h.DB)).Post("/sync", h.TriggerSync)
+	r.With(middleware.RequireAdmin(h.DB)).Post("/sync/{type}", h.TriggerSingleSync)
 	r.Get("/sync/status", h.GetSyncStatus)
 
 	// Metadata

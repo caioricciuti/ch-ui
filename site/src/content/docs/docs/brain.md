@@ -246,11 +246,11 @@ Every query Brain runs (`run_query`, `describe_table` and its sample, `get_insig
 
 ### Approval workflow
 
-Every mutating tool (creates, updates, deletes, runs, scheduling, pipeline configuration) **requires your explicit approval**. Brain proposes the action as a card in the chat that shows the tool and every argument in full (SQL, target ids, names), with **Approve** / **Decline** buttons; nothing is executed until you approve. Deletes ask once more before running. If you decline, Brain acknowledges and offers a different approach rather than re-proposing the same thing.
+Every mutating tool (creates, updates, deletes, runs, scheduling, pipeline configuration) **requires your explicit approval**. Brain proposes the action as a card in the chat that shows the tool and every argument in full (SQL, target ids, names), with **Approve** / **Decline** buttons; nothing is executed until you approve. Deletes ask once more before running, and the card names the object the server found for that id. If you decline, Brain acknowledges and offers a different approach rather than re-proposing the same thing.
 
 The gate fails closed: if CH-UI cannot record the approval request, the action does not run and both you and the model are told. Each action keeps one card, which is updated with its outcome, so a reload shows the same history.
 
-Only the person who started the chat can approve or decline its pending actions; anyone else gets `404 Approval not found`.
+Only the person who started the chat can approve or decline its pending actions, on the connection the chat belongs to; anyone else gets `404 Approval not found`.
 
 Pending approvals don't linger: requests left undecided for more than 10 minutes are swept to an `interrupted` state, so a stale card can never be approved into action later.
 

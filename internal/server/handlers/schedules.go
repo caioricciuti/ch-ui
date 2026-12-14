@@ -20,6 +20,7 @@ import (
 	"github.com/caioricciuti/ch-ui/internal/cronexpr"
 	"github.com/caioricciuti/ch-ui/internal/crypto"
 	"github.com/caioricciuti/ch-ui/internal/database"
+	"github.com/caioricciuti/ch-ui/internal/governance"
 	"github.com/caioricciuti/ch-ui/internal/scheduler"
 	"github.com/caioricciuti/ch-ui/internal/server/middleware"
 	"github.com/caioricciuti/ch-ui/internal/tunnel"
@@ -30,6 +31,8 @@ type SchedulesHandler struct {
 	DB      *database.DB
 	Gateway *tunnel.Gateway
 	Config  *config.Config
+	// Guardrails checks manual runs against the governance policies.
+	Guardrails *governance.GuardrailService
 }
 
 // Routes registers schedule routes on the given router.
@@ -462,6 +465,9 @@ func (h *SchedulesHandler) ManualRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	connectionID := session.ConnectionID
+	if !enforceGuardrails(w, r, h.Guardrails, h.Config, savedQuery.Query) {
+		return
+	}
 
 	// Decrypt credentials
 	password, err := crypto.Decrypt(session.EncryptedPassword, h.Config.AppSecretKey)

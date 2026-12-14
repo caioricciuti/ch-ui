@@ -489,7 +489,9 @@
 <div class="flex h-full min-h-0 flex-col">
 	<PageHeader title="Governance" subtitle={activeTabLabel} docs={docsURL('governance', activeTab)}>
 		{#snippet actions()}
-			<Button size="sm" variant="outline" loading={syncing} onclick={handleSyncNow}>Sync now</Button>
+			{#if isAdmin}
+				<Button size="sm" variant="outline" loading={syncing} onclick={handleSyncNow}>Sync now</Button>
+			{/if}
 		{/snippet}
 	</PageHeader>
 

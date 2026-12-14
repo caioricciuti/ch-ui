@@ -259,7 +259,9 @@ Keys **expire**: 90 days by default when created from the UI, with 30 days,
 1 year or never as the other options. They can be **rotated** in place:
 rotation issues a new secret with the same connection, ClickHouse user,
 permission level, allowlist and expiry, and revokes the old one in the same
-transaction. An expired key gets `401` with an "expired" message, so the
+transaction. A key that runs as a person can only be rotated by that person,
+and an AI client's OAuth access cannot be rotated; admins can revoke both. An
+expired key gets `401` with an "expired" message, so the
 client shows why.
 
 ### Keys that run as you
@@ -477,8 +479,8 @@ something reads, the query is rejected with a message naming the reason.
 Rejected:
 
 - A table in a database outside the allowlist, anywhere in the statement:
-  `FROM`, `JOIN`, comma joins, `IN` subqueries or `IN table`, CTEs, scalar
-  subqueries, `UNION` branches.
+  `FROM`, `JOIN`, comma joins, `IN` subqueries, `IN table` or `IN (table)`,
+  CTEs, scalar subqueries, `UNION` branches.
 - An unqualified table when the ClickHouse user's current database is not
   in the allowlist. Unqualified names resolve against that database, so
   write `database.table`.
@@ -489,6 +491,10 @@ Rejected:
   `s3()`, `cluster()`, `merge()`, `view()` and the rest are refused.
 - `dictGet*`, `joinGet*` and `hasColumnInTable`, which read by a name given
   as a string.
+- The function forms `in(x, y)`, `notIn(x, y)` and their variants. Write
+  `x IN (...)`.
+- Keywords used as names without quotes, such as a column called `format` in
+  a `JOIN` condition. Put backticks around them.
 - `SHOW`, `DESCRIBE`, `EXISTS` and `EXPLAIN` statements in `run_select`; use
   `list_tables`, `describe_table` and `explain_query` instead.
 - SQL the check cannot read safely: nested `/* */` comments, `#` comments,
@@ -496,8 +502,13 @@ Rejected:
 
 What the check does not see is a ClickHouse object that reads another
 database by itself: a view, a `Distributed`, `Merge` or dictionary table
-living in an allowed database. ClickHouse grants on the key's user stay the
-boundary for those.
+living in an allowed database. The allowlist is a second layer: give the key
+a ClickHouse user that can only read the databases it needs, and let those
+grants be the boundary.
+
+With an allowlist, `create_model` and `run_model` accept only table engines
+that keep their own rows (the MergeTree family, `Log`, `TinyLog`, `StripeLog`
+and `Memory`).
 
 ## Confirmation prompts and audit
 
@@ -550,7 +561,8 @@ Layered, server-side, not prompt-side:
    mid-query has its query killed on the agent.
 5. **Rate limit**: 120 requests per minute per key.
 6. **Governance guardrails** (Pro): the same policies that gate the editor
-   evaluate every `run_select` and `run_saved_query`, and `describe_table`
+   evaluate every `run_select`, `run_saved_query`, `explain_query` and
+   `estimate_query`, and `describe_table`
    withholds sample rows a policy blocks.
 7. **Permission levels**: write and action tools are only registered for
    keys and grants that have them, and ask for confirmation where the client

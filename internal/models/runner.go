@@ -21,6 +21,9 @@ type Runner struct {
 	secret  string
 	mu      sync.Mutex // prevents concurrent runs per connection
 	running map[string]bool
+	// Guard, when set before the first run, checks each model and data test
+	// against the governance policies of the account the run uses.
+	Guard func(connectionID, user, sql, endpoint string) error
 }
 
 // NewRunner creates a new model runner.
@@ -316,7 +319,16 @@ func (r *Runner) execute(connectionID string, opts RunOptions, dag *DepGraph, id
 	exec := func(sql string) (*tunnel.QueryResult, error) {
 		return r.gateway.ExecuteQueryWithSettingsCtx(ctx, connectionID, sql, user, password, nil, 5*time.Minute)
 	}
+	guard := func(sql string) error {
+		if r.Guard == nil {
+			return nil
+		}
+		return r.Guard(connectionID, user, sql, "model")
+	}
 	readOnly := func(sql string) (*tunnel.QueryResult, error) {
+		if err := guard(sql); err != nil {
+			return nil, err
+		}
 		return r.gateway.ExecuteQueryWithSettingsCtx(ctx, connectionID, sql, user, password, testSettings, 3*time.Minute)
 	}
 	failed := make(map[string]bool)
@@ -349,6 +361,14 @@ func (r *Runner) execute(connectionID string, opts RunOptions, dag *DepGraph, id
 			failed[id] = true
 			r.db.UpdateModelRunResult(runID, id, "error", resolvedSQL, 0, resolveErr.Error())
 			r.db.UpdateModelStatus(id, "error", resolveErr.Error())
+			continue
+		}
+
+		if err := guard(resolvedSQL); err != nil {
+			failedCount++
+			failed[id] = true
+			r.db.UpdateModelRunResult(runID, id, "error", resolvedSQL, 0, err.Error())
+			r.db.UpdateModelStatus(id, "error", err.Error())
 			continue
 		}
 

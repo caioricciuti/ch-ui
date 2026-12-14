@@ -35,7 +35,8 @@ var supportedPanelTypes = map[string]bool{
 }
 
 var addDashboardPanel = Tool{
-	Name: "add_dashboard_panel",
+	Name:        "add_dashboard_panel",
+	AuditAction: "panel.created",
 	Description: `Add a chart/panel to an existing dashboard. Always call get_dashboard first to see current panels (so layout doesn't collide and you don't duplicate).
 
 panel_type options:
@@ -236,11 +237,7 @@ Layout defaults to width 6, height 4 on a 12-col grid. Pass x/y to position; omi
 
 		// Recorded like a REST create, so the change can be undone from the
 		// dashboard's history.
-		if has, err := tctx.DB.HasDashboardVersions(in.DashboardID); err == nil && !has {
-			if _, err := tctx.DB.RecordDashboardVersion(in.DashboardID, "", "Before first recorded change"); err != nil {
-				slog.Warn("Failed to record baseline dashboard version", "error", err, "id", in.DashboardID)
-			}
-		}
+		recordBaselineVersion(tctx, in.DashboardID)
 		id, err := tctx.DB.CreatePanel(
 			in.DashboardID, in.Name, strings.TrimSpace(in.Description),
 			in.PanelType, in.SQL, tctx.ConnectionID, string(configJSON),

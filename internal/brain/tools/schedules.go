@@ -76,6 +76,9 @@ var scheduleModel = Tool{
 			return nil, fmt.Errorf("schedule model: %w", err)
 		}
 		id := ""
+		if existing != nil && existing.Selector != p.Selector {
+			return nil, fmt.Errorf("a model group named %q already exists with selector %q; change it on the Models page, or rename it first", m.Name, existing.Selector)
+		}
 		if existing != nil {
 			p.ID = existing.ID
 			id = existing.ID

@@ -157,6 +157,10 @@ func registerCatalogTools(srv *mcp.Server, deps Deps, ak *authedKey) {
 		if blocked := guardSQL(ctx, deps, ak, sql, nil); blocked != nil {
 			return blocked, nil, nil
 		}
+		// EXPLAIN runs scalar subqueries, so the policies apply as to a run.
+		if blocked := checkGuardrails(deps, ak, sql, "/mcp/estimate_query"); blocked != nil {
+			return blocked, nil, nil
+		}
 		rows, err := runCH(ctx, deps, ak, "EXPLAIN ESTIMATE\n"+sql+"\nFORMAT JSON", nil, metaTimeout)
 		if err != nil {
 			return errResult("estimate failed: %v", err), nil, nil

@@ -279,3 +279,27 @@ func scanMCPKey(row rowScanner) (*MCPKey, error) {
 	}
 	return &k, nil
 }
+
+// RevokeMCPKeysForCHUser revokes every key and OAuth grant that runs as a
+// ClickHouse user on a connection, for when that user is dropped. It returns
+// how many ended.
+func (db *DB) RevokeMCPKeysForCHUser(connectionID, chUser string) (int64, error) {
+	res, err := db.conn.Exec(`UPDATE mcp_keys SET revoked_at = ? WHERE connection_id = ? AND ch_user = ? AND revoked_at IS NULL`,
+		time.Now().UTC().Format(time.RFC3339), connectionID, chUser)
+	if err != nil {
+		return 0, fmt.Errorf("revoke mcp keys for user: %w", err)
+	}
+	return res.RowsAffected()
+}
+
+// RevokePasswordOAuthGrants revokes the OAuth grants made from password
+// sessions: there the person is the ClickHouse user itself. Refresh tokens
+// end with the key they belong to.
+func (db *DB) RevokePasswordOAuthGrants() (int64, error) {
+	res, err := db.conn.Exec(`UPDATE mcp_keys SET revoked_at = ? WHERE kind = 'oauth' AND subject = ch_user AND COALESCE(sso_identity_id, '') = '' AND revoked_at IS NULL`,
+		time.Now().UTC().Format(time.RFC3339))
+	if err != nil {
+		return 0, fmt.Errorf("revoke password oauth grants: %w", err)
+	}
+	return res.RowsAffected()
+}

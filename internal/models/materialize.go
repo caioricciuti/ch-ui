@@ -270,6 +270,12 @@ func (mz *materializer) checkExpressions() error {
 	if !BuildsTable(m.Materialization) {
 		return nil
 	}
+	// Drafts saved by older versions were not validated on every path.
+	for _, e := range []struct{ label, value string }{{"table engine", m.TableEngine}, {"ORDER BY", m.OrderBy}} {
+		if err := ValidateExpression(e.label, e.value); err != nil {
+			return err
+		}
+	}
 	checks := []struct{ label, value, probe string }{
 		{"PARTITION BY", m.PartitionBy, "EXPLAIN SYNTAX SELECT (%s)"},
 		{"engine arguments", m.EngineArgs, "EXPLAIN SYNTAX SELECT tuple(%s)"},

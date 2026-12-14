@@ -224,7 +224,7 @@ func TestBrainApprovalTimeoutLosesToStoredApprove(t *testing.T) {
 			ch := rg.h.registerApproval(id)
 			if tc.approve {
 				// The route stored the decision; its signal had not landed.
-				if ok, err := rg.db.DecideBrainApprovalAs(id, "approved", actor); err != nil || !ok {
+				if ok, err := rg.db.DecideBrainApprovalAs(id, "approved", actor, rg.session.ConnectionID); err != nil || !ok {
 					t.Fatal(ok, err)
 				}
 			}
@@ -236,7 +236,7 @@ func TestBrainApprovalTimeoutLosesToStoredApprove(t *testing.T) {
 			if a == nil || a.Status != tc.wantStatus {
 				t.Fatalf("stored %+v", a)
 			}
-			if ok, _ := rg.db.DecideBrainApprovalAs(id, "approved", actor); ok {
+			if ok, _ := rg.db.DecideBrainApprovalAs(id, "approved", actor, rg.session.ConnectionID); ok {
 				t.Error("a settled approval must not be decided again")
 			}
 		})

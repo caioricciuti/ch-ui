@@ -76,17 +76,19 @@ func (db *DB) AbandonBrainApproval(id string) error {
 }
 
 // DecideBrainApprovalAs records a decision on a pending approval, but only
-// for the person who requested it (the chat owner, middleware.Actor). It
-// returns false when the approval does not exist, is not pending, or belongs
-// to someone else.
-func (db *DB) DecideBrainApprovalAs(id, status, actor string) (bool, error) {
+// for the person who requested it (the chat owner, middleware.Actor) on the
+// connection the chat is on: the same name on another connection can be
+// another person. It returns false when the approval does not exist, is not
+// pending, or belongs to someone else.
+func (db *DB) DecideBrainApprovalAs(id, status, actor, connectionID string) (bool, error) {
 	if actor == "" {
 		return false, nil
 	}
 	res, err := db.conn.Exec(
 		`UPDATE brain_approvals SET status = ?, decided_by = ?, decided_at = ?
-		 WHERE id = ? AND status = 'pending' AND requested_by = ?`,
-		status, actor, time.Now().UTC().Format(time.RFC3339), id, actor,
+		 WHERE id = ? AND status = 'pending' AND requested_by = ?
+		   AND chat_id IN (SELECT id FROM brain_chats WHERE connection_id = ?)`,
+		status, actor, time.Now().UTC().Format(time.RFC3339), id, actor, connectionID,
 	)
 	if err != nil {
 		return false, fmt.Errorf("decide brain approval: %w", err)

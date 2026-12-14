@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -1492,6 +1493,15 @@ func (h *DashboardsHandler) DeleteShare(w http.ResponseWriter, r *http.Request) 
 	}
 
 	shareID := chi.URLParam(r, "shareId")
+	share, err := h.DB.GetDashboardShareByID(shareID)
+	if err != nil || share == nil || share.DashboardID != chi.URLParam(r, "id") {
+		writeError(w, http.StatusNotFound, "Share not found")
+		return
+	}
+	if !ownsShare(session, share) {
+		writeError(w, http.StatusForbidden, "Only the creator of this link or an admin can revoke it")
+		return
+	}
 	if err := h.DB.DeleteDashboardShare(shareID); err != nil {
 		slog.Error("Failed to delete share", "error", err)
 		writeError(w, http.StatusInternalServerError, "Failed to delete share")
@@ -1565,8 +1575,11 @@ func (h *DashboardsHandler) InviteToShare(w http.ResponseWriter, r *http.Request
 	}
 
 	appURL := strings.TrimRight(h.Config.AppURL, "/")
-	if origin := r.Header.Get("Origin"); origin != "" {
-		appURL = strings.TrimRight(origin, "/")
+	// The mail goes out in this server's name, so its link must not point
+	// wherever the request says: the page's origin counts only when APP_URL is
+	// not set, and only when it is the host that was asked.
+	if u, err := url.Parse(r.Header.Get("Origin")); err == nil && u.Host != "" && u.Host == r.Host && !h.Config.AppURLConfigured() {
+		appURL = u.Scheme + "://" + u.Host
 	} else if appURL == "" {
 		appURL = fmt.Sprintf("http://localhost:%d", h.Config.Port)
 	}

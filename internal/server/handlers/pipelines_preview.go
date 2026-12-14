@@ -122,7 +122,9 @@ func (h *PipelinesHandler) ListCheckpoints(w http.ResponseWriter, r *http.Reques
 func (h *PipelinesHandler) sqliteAllowed(w http.ResponseWriter, pipelineID string, session *middleware.SessionInfo) bool {
 	nodes, _, err := h.DB.GetPipelineGraph(pipelineID)
 	if err != nil {
-		return true // prepare reports the load error
+		slog.Error("Failed to load pipeline graph", "error", err, "pipeline", pipelineID)
+		writeError(w, http.StatusInternalServerError, "Failed to load pipeline graph")
+		return false
 	}
 	for _, n := range nodes {
 		var cfg map[string]interface{}

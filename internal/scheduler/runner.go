@@ -30,6 +30,9 @@ type Runner struct {
 	secret  string
 	pro     func() bool
 	stopCh  chan struct{}
+	// Guard, when set before Start, checks each query against the governance
+	// policies of the account it is about to run as.
+	Guard func(connectionID, user, sql, endpoint string) error
 	// paused is true while the last tick found Pro work not allowed. The
 	// first tick after that skips slots that fell due during the pause.
 	paused bool
@@ -324,6 +327,14 @@ func (r *Runner) runSchedule(schedule database.Schedule) {
 		status = "error"
 		runError = fmt.Sprintf("no credentials available: %v", credErr)
 		return
+	}
+
+	if r.Guard != nil {
+		if err := r.Guard(connectionID, user, savedQuery.Query, "schedule"); err != nil {
+			status = "error"
+			runError = err.Error()
+			return
+		}
 	}
 
 	// Execute the query

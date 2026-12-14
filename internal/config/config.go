@@ -828,3 +828,7 @@ func (c *Config) SetPort(port int) {
 		c.TunnelURL = "ws://127.0.0.1:" + strconv.Itoa(port) + "/connect"
 	}
 }
+
+// AppURLConfigured reports whether APP_URL was set, rather than defaulted
+// from the port.
+func (c *Config) AppURLConfigured() bool { return !c.appURLDerived && c.AppURL != "" }

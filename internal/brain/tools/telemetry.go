@@ -290,6 +290,11 @@ var queryMetrics = Tool{
 		}
 
 		typ := strings.ToLower(strings.TrimSpace(in.MetricType))
+		switch typ {
+		case "", "sum", "gauge", "histogram":
+		default:
+			return nil, errors.New("metric_type must be sum, gauge or histogram")
+		}
 		if typ == "" {
 			for _, candidate := range []string{"sum", "gauge", "histogram"} {
 				probe := fmt.Sprintf("SELECT 1 FROM otel_metrics_%s WHERE MetricName = '%s' AND TimeUnix >= now() - INTERVAL %d MINUTE LIMIT 1", candidate, sqlEscape(in.MetricName), since)

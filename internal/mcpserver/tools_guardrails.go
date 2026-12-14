@@ -6,6 +6,8 @@
 package mcpserver
 
 import (
+	"log/slog"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -16,8 +18,12 @@ func checkGuardrails(deps Deps, ak *authedKey, sql, endpoint string) *mcp.CallTo
 		return nil
 	}
 	decision, err := deps.Guardrails.EvaluateQuery(ak.key.ConnectionID, ak.key.CHUser, sql, endpoint)
-	if err != nil || decision.Allowed {
-		return nil // guardrails soft-fail open, same as the editor
+	if err != nil {
+		slog.Error("MCP guardrail evaluation failed", "connection", ak.key.ConnectionID, "endpoint", endpoint, "error", err)
+		return errResult("the governance policies could not be checked, so the query was not run")
+	}
+	if decision.Allowed {
+		return nil
 	}
 	b := decision.Block
 	return errResult("query blocked by governance policy %q (severity %s): %s", b.PolicyName, b.Severity, b.Detail)

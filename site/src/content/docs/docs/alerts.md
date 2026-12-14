@@ -7,7 +7,7 @@ Alerts turn governance, scheduler, telemetry, cluster health, SQL alert and inge
 
 Alerts are a Pro feature. Manage them in Governance: **Alerts** lists the events that fired, **Alert rules** decides which events are delivered, **Alert channels** holds the delivery settings. The API lives at `/api/governance/alerts/*` (returns `402` on the free edition, and the background dispatcher only runs with a Pro license).
 
-Everyone signed in can see channels, rules and events (channel secrets are never returned). Creating, editing or deleting a channel or rule, and sending a test alert, is admin only; other roles get `403` and do not see those buttons.
+Everyone signed in can see channels, rules and events (channel secrets are never returned, and only admins see a channel's settings such as its host or URL). Pointing a channel at another server means entering its password or secret again. Creating, editing or deleting a channel or rule, and sending a test alert, is admin only; other roles get `403` and do not see those buttons.
 
 The pipeline is: **events** (emitted by CH-UI) → **rules** (which events matter, at what severity) → **channels** (how the notification leaves the building).
 

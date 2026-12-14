@@ -92,6 +92,10 @@ docker exec <container> ch-ui reset-admin
 - It is safe to run while the server is up. Sign out and back in afterwards.
 - It reads the database from the same config as the server (`database_path`,
   `DATABASE_PATH`, `-c server.yaml`), or from `--database-path`.
+- After a plain `reset-admin`, the next ClickHouse admin who signs in becomes
+  the CH-UI admin, once. Do it right after running the command. Without it, a
+  ClickHouse admin does not become a CH-UI admin once setup has closed.
+- Access that AI clients got from removed admins drops to viewer too.
 - Other roles (analyst, viewer) are kept. Sessions of removed admins drop to
   viewer right away.
 - For someone who signs in with SSO, `--user` takes `sso:<email>`.

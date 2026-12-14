@@ -188,6 +188,18 @@ func (h *MCPKeysHandler) rotate(w http.ResponseWriter, r *http.Request) {
 	if sess := middleware.GetSession(r); sess != nil {
 		rotatedBy = middleware.Actor(sess)
 	}
+	// Rotating hands out the new secret. A key that acts as a person may only
+	// go to that person; anyone else who wants it gone can revoke it.
+	if old, err := h.DB.GetMCPKeyByID(id); err != nil {
+		writeError(w, http.StatusInternalServerError, "Failed to load the MCP key")
+		return
+	} else if old != nil && old.Kind == "oauth" {
+		writeError(w, http.StatusBadRequest, "An AI client's access cannot be rotated. Revoke it, and the client can ask again")
+		return
+	} else if old != nil && old.ActsAsPerson() && old.Subject != rotatedBy {
+		writeError(w, http.StatusForbidden, "This key acts as "+old.Subject+", so only they can rotate it. You can revoke it")
+		return
+	}
 	key, err := h.DB.RotateMCPKey(id, hash, prefix, rotatedBy)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "MCP key not found or already revoked")

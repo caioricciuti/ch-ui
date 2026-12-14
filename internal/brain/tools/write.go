@@ -24,6 +24,7 @@ func RegisterWrite(r *Registry) {
 
 var createSavedQuery = Tool{
 	Name:             "create_saved_query",
+	AuditAction:      "saved_query.created",
 	Description:      "Save a SQL query to the user's library so they can re-run it from the Saved Queries page. The user must approve before this runs.",
 	RequiresApproval: true,
 	Parameters: mustJSON(map[string]any{
@@ -218,6 +219,7 @@ var createModel = Tool{
 
 var createDashboard = Tool{
 	Name:             "create_dashboard",
+	AuditAction:      "dashboard.created",
 	Description:      "Create an empty dashboard the user can then add charts to. Use this when the user asks for a dashboard but you don't yet have specific charts in mind, or as a first step before suggesting panels.",
 	RequiresApproval: true,
 	Parameters: mustJSON(map[string]any{
@@ -256,6 +258,7 @@ var createDashboard = Tool{
 
 var createPipeline = Tool{
 	Name:             "create_pipeline",
+	AuditAction:      "pipeline.created",
 	Description:      "Create a new ingestion pipeline (draft, empty config). Use this when the user wants to ingest data from a source (Kafka, S3, webhook, database). They'll wire up the source + destination in the Pipelines page.",
 	RequiresApproval: true,
 	Parameters: mustJSON(map[string]any{

@@ -67,6 +67,8 @@ export interface StreamEvent {
   approvalId?: string
   tool?: string
   args?: Record<string, unknown>
+  /** On a delete waiting for approval: the object's name, read by the server. */
+  target?: string
   status?: string
   result?: Record<string, unknown>
   usage?: BrainUsage

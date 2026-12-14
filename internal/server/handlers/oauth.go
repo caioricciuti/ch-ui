@@ -24,6 +24,7 @@ import (
 	"github.com/caioricciuti/ch-ui/internal/config"
 	"github.com/caioricciuti/ch-ui/internal/database"
 	"github.com/caioricciuti/ch-ui/internal/mcpserver"
+	"github.com/caioricciuti/ch-ui/internal/netutil"
 	"github.com/caioricciuti/ch-ui/internal/server/middleware"
 )
 
@@ -173,6 +174,10 @@ func validateRedirectURI(raw string) error {
 			return nil
 		}
 		return fmt.Errorf("http redirect_uri is only allowed for loopback hosts")
+	case "javascript", "data", "vbscript", "blob", "filesystem", "file", "about", "view-source":
+		// The browser would run or open these itself instead of handing the
+		// code to an app.
+		return fmt.Errorf("redirect_uri scheme %q is not allowed", u.Scheme)
 	default:
 		if u.Host == "" && u.Opaque == "" && u.Path == "" {
 			return fmt.Errorf("redirect_uri %q is malformed", raw)
@@ -239,7 +244,7 @@ var errCIMDPrivateAddress = errors.New("client_id metadata URL resolves to a pri
 func isNonPublicIP(ip net.IP) bool {
 	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
 		ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() ||
-		ip.IsMulticast() || ip.IsUnspecified()
+		ip.IsMulticast() || ip.IsUnspecified() || netutil.IsSharedOrNAT64(ip)
 }
 
 // cimdDialControl runs after DNS resolution, on the exact address the socket
@@ -348,6 +353,11 @@ func (h *OAuthHandler) Authorize(w http.ResponseWriter, r *http.Request) {
 	if !redirectRegistered(client.RedirectURIs, redirectURI) {
 		// Never redirect to an unregistered URI.
 		oauthError(w, http.StatusBadRequest, "invalid_request", "redirect_uri is not registered for this client")
+		return
+	}
+	// Clients registered by older versions were checked less strictly.
+	if err := validateRedirectURI(redirectURI); err != nil {
+		oauthError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
 	state := q.Get("state")

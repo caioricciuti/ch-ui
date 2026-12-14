@@ -433,6 +433,9 @@ func modelAllowListCheck(ctx context.Context, deps Deps, ak *authedKey) func(dat
 		if !dbAllowed(ak.key, m.TargetDatabase) {
 			return &allowListError{fmt.Sprintf("model %q builds into database %q, which is not in this key's allowlist; nothing ran", m.Name, m.TargetDatabase)}
 		}
+		if models.BuildsTable(m.Materialization) && m.TableEngine != "" && !localEngineRe.MatchString(strings.TrimSpace(m.TableEngine)) {
+			return &allowListError{fmt.Sprintf("model %q uses the engine %s, which can reach other databases; nothing ran", m.Name, m.TableEngine)}
+		}
 		if resolved == "" {
 			return nil
 		}

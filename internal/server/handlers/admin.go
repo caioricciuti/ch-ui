@@ -899,6 +899,8 @@ func (a chUserAuth) mask(text string) string {
 	return chUserSaltLiteralRe.ReplaceAllString(text, "$1'***'")
 }
 
+var redactIdentifiedRe = regexp.MustCompile(`(?i)(IDENTIFIED(?:\s+WITH\s+\w+)?\s+BY\s+)('(?:[^'\\]|\\.)*')`)
+
 var chUserSaltLiteralRe = regexp.MustCompile(`(?i)(\bSALT\s+)('(?:[^'\\]|\\.)*')`)
 
 // errRemovedPasswordFields answers a request that still sends the
@@ -995,6 +997,11 @@ func (h *AdminHandler) DeleteClickHouseUser(w http.ResponseWriter, r *http.Reque
 		slog.Warn("Failed to delete ClickHouse user", "error", err, "connection", session.ConnectionID, "name", username)
 		writeError(w, http.StatusBadGateway, fmt.Sprintf("%s\n\nCommand:\n%s", err.Error(), sql))
 		return
+	}
+	if n, err := h.DB.RevokeMCPKeysForCHUser(session.ConnectionID, username); err != nil {
+		slog.Error("Failed to revoke the MCP keys of a deleted ClickHouse user", "error", err, "name", username)
+	} else if n > 0 {
+		slog.Info("Revoked the MCP keys of a deleted ClickHouse user", "name", username, "count", n)
 	}
 
 	h.DB.CreateAuditLog(database.AuditLogParams{

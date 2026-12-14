@@ -1,6 +1,7 @@
 package pipelines
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -30,6 +31,33 @@ var secretFields = map[string]bool{
 // IsSecretField reports whether a connector config key holds a credential.
 func IsSecretField(key string) bool { return secretFields[key] }
 
+// ErrSecretRetargeted is returned when a save keeps a stored secret but
+// changes where it is sent. Stored secrets are write-only, and sending one to
+// another host would hand it to whoever runs that host.
+var ErrSecretRetargeted = errors.New("the server address or its security settings changed; enter the password and keys again")
+
+// ErrEncryptedInput is returned for a secret sent in its stored form.
+var ErrEncryptedInput = errors.New("enter the secret itself, not its stored form")
+
+// secretTargetFields are the connector config keys that decide where, and how
+// protected, a stored secret is sent.
+var secretTargetFields = []string{"brokers", "endpoint", "use_tls", "sasl_mechanism"}
+
+func sameTarget(cfg, prev map[string]interface{}) bool {
+	norm := func(v interface{}) string {
+		if v == nil || v == false {
+			return ""
+		}
+		return strings.TrimSpace(fmt.Sprint(v))
+	}
+	for _, k := range secretTargetFields {
+		if norm(cfg[k]) != norm(prev[k]) {
+			return false
+		}
+	}
+	return true
+}
+
 // EncryptConfigSecrets returns a copy of cfg with every non-empty secret
 // field encrypted. A field sent as SecretMask takes its value from prev (the
 // stored config of the same node), so masked GET responses round-trip.
@@ -49,7 +77,14 @@ func EncryptConfigSecrets(cfg, prev map[string]interface{}, key string) (map[str
 			if old == SecretMask {
 				old = ""
 			}
+			if old != "" && !sameTarget(cfg, prev) {
+				return nil, ErrSecretRetargeted
+			}
 			s = old
+		} else if old, _ := prev[k].(string); strings.HasPrefix(s, encPrefix) && s != old {
+			// Only a value this node already stores may come in encrypted:
+			// ciphertext copied from elsewhere would be decrypted and sent.
+			return nil, fmt.Errorf("%s: %w", k, ErrEncryptedInput)
 		}
 		if s == "" || strings.HasPrefix(s, encPrefix) {
 			out[k] = s
@@ -97,4 +132,15 @@ func MaskConfigSecrets(cfg map[string]interface{}) map[string]interface{} {
 		out[k] = v
 	}
 	return out
+}
+
+// hasPlaintextSecret reports whether a stored config holds an unencrypted
+// secret.
+func hasPlaintextSecret(cfg map[string]interface{}) bool {
+	for k := range secretFields {
+		if s, ok := cfg[k].(string); ok && s != "" && s != SecretMask && !strings.HasPrefix(s, encPrefix) {
+			return true
+		}
+	}
+	return false
 }

@@ -32,8 +32,10 @@ func BuildsTable(materialization string) bool {
 
 // ValidateExpression checks that s can be embedded in DDL as one expression:
 // no statement separator, no comment (which could swallow the rest of the
-// statement), balanced parentheses and closed quotes. ClickHouse parses it
-// later (EXPLAIN SYNTAX) before anything is built.
+// statement), balanced parentheses and closed quotes, and nothing that would
+// start the AS SELECT of the CREATE TABLE it lands in, which would fill the
+// table from a query nobody checked. ClickHouse parses it later (EXPLAIN
+// SYNTAX) before anything is built.
 func ValidateExpression(label, s string) error {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -53,7 +55,26 @@ func ValidateExpression(label, s string) error {
 				return fmt.Errorf("%s has an unterminated quote", label)
 			}
 		case segCode:
-			for _, c := range seg.text {
+			word := ""
+			for _, c := range seg.text + " " {
+				if c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' {
+					word += string(c)
+					continue
+				}
+				switch strings.ToUpper(word) {
+				case "SELECT":
+					return fmt.Errorf("%s must not contain a SELECT", label)
+				case "AS", "FROM":
+					if depth == 0 {
+						return fmt.Errorf("%s must be one expression; put backticks around a column called %q", label, word)
+					}
+				}
+				word = ""
+				if c == '$' || c == '#' || c >= 0x80 {
+					// Heredocs, # comments and typographic quotes are read
+					// differently here and in ClickHouse.
+					return fmt.Errorf("%s must not contain %q outside quotes", label, string(c))
+				}
 				switch c {
 				case ';':
 					return fmt.Errorf("%s must be a single expression (no ';')", label)

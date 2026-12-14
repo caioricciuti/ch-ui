@@ -64,6 +64,11 @@ func RevokePasswordSessions(db *database.DB, cfg *config.Config, mgr *oidc.Manag
 	if !ssoOnlyEnforced(cfg, mgr) {
 		return
 	}
+	if n, err := db.RevokePasswordOAuthGrants(); err != nil {
+		slog.Error("SSO only: could not end AI client grants of password users", "error", err)
+	} else if n > 0 {
+		slog.Info("SSO only: ended AI client grants of password users", "count", n)
+	}
 	n, err := db.DeletePasswordSessions()
 	if err != nil {
 		slog.Error("SSO only: could not sign out password sessions", "error", err)

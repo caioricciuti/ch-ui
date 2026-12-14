@@ -10,7 +10,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/caioricciuti/ch-ui/internal/database"
@@ -49,9 +51,16 @@ type Context struct {
 	DB      *database.DB
 	Gateway *tunnel.Gateway
 
+	// SecretKey encrypts pipeline secrets before they are stored, and
+	// DataDir is CH-UI's data directory, which SQLite sources may not read.
+	SecretKey string
+	DataDir   string
+
 	RunModel      func(modelID string) (runID string, err error)
 	BuildModel    func(modelID string, fullRefresh bool) (runID string, err error)
 	StartPipeline func(pipelineID string) error
+	// DropSpool deletes a deleted pipeline's spooled data. Nil skips it.
+	DropSpool func(pipelineID string) error
 }
 
 // ErrWriteForbidden is returned when a viewer asks for a tool that changes
@@ -95,7 +104,10 @@ type Tool struct {
 	// models, saved queries, pipelines, schedules). Each call waits for the
 	// person to approve it, and only writers may propose or run one.
 	RequiresApproval bool
-	Handler          func(tctx Context, args json.RawMessage) (any, error)
+	// AuditAction is the audit log action of a write tool, the one the REST
+	// route records. Empty means "brain." plus the tool name.
+	AuditAction string
+	Handler     func(tctx Context, args json.RawMessage) (any, error)
 }
 
 // IsWrite reports whether the tool changes the workspace.
@@ -155,6 +167,40 @@ func (r *Registry) DefinitionsFor(canWrite bool) []Definition {
 	return out
 }
 
+// auditWrite records a write tool that ran in the audit log.
+func auditWrite(tctx Context, t Tool, args json.RawMessage, result any) {
+	if tctx.DB == nil {
+		return
+	}
+	action := t.AuditAction
+	if action == "" {
+		action = "brain." + t.Name
+	}
+	object := ""
+	if m, ok := result.(map[string]any); ok {
+		object, _ = m["name"].(string)
+	}
+	if object == "" {
+		var in map[string]any
+		_ = json.Unmarshal(args, &in)
+		for _, k := range []string{"name", "id", "model_id", "dashboard_id"} {
+			if object, _ = in[k].(string); object != "" {
+				break
+			}
+		}
+	}
+	details := strings.TrimSpace(object + " (via Brain)")
+	if err := tctx.DB.CreateAuditLog(database.AuditLogParams{
+		Action:         action,
+		Username:       &tctx.Username,
+		ClickhouseUser: &tctx.CHUser,
+		ConnectionID:   &tctx.ConnectionID,
+		Details:        &details,
+	}); err != nil {
+		slog.Error("Failed to audit a Brain action", "error", err, "action", action)
+	}
+}
+
 type Definition struct {
 	Type     string      `json:"type"`
 	Function FunctionDef `json:"function"`
@@ -180,6 +226,9 @@ func (r *Registry) Execute(tctx Context, name string, args json.RawMessage) (jso
 	if err != nil {
 		payload, _ := json.Marshal(map[string]string{"error": err.Error()})
 		return payload, err
+	}
+	if t.IsWrite() {
+		auditWrite(tctx, t, args, result)
 	}
 	payload, mErr := json.Marshal(result)
 	if mErr != nil {

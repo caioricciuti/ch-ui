@@ -250,6 +250,11 @@
       <div class="text-xs text-fg-3">
         Tool <span class="font-mono text-fg">{toolCall.tool}</span> will run with:
       </div>
+      {#if toolCall.target}
+        <div class="text-xs text-fg-3">
+          Deletes <span class="font-medium text-fg break-words">{toolCall.target}</span>
+        </div>
+      {/if}
       {#if approvalArgs.length === 0}
         <div class="text-xs text-fg-3">No arguments.</div>
       {/if}

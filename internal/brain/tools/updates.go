@@ -22,6 +22,7 @@ func RegisterUpdates(r *Registry) {
 
 var updateSavedQuery = Tool{
 	Name:             "update_saved_query",
+	AuditAction:      "saved_query.updated",
 	Description:      "Update an existing saved query (name, description, SQL). Use list_saved_queries to find the id.",
 	RequiresApproval: true,
 	Parameters: mustJSON(map[string]any{

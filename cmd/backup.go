@@ -55,8 +55,17 @@ APP_SECRET_KEY.`,
 		}
 		defer db.Close()
 
+		// Created empty and private first: the backup holds sessions and
+		// credentials, and VACUUM INTO accepts an empty file.
+		f, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		if err != nil {
+			return fmt.Errorf("create backup file: %w", err)
+		}
+		f.Close()
+
 		// VACUUM INTO writes a consistent snapshot to dest.
 		if _, err := db.Exec("VACUUM INTO ?", dest); err != nil {
+			os.Remove(dest)
 			return fmt.Errorf("backup failed: %w", err)
 		}
 
